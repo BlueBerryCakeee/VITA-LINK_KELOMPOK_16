@@ -3,6 +3,8 @@
 
 import asyncio
 import csv
+import hashlib
+import hmac
 import io
 import json
 import os
@@ -19,10 +21,42 @@ if hasattr(sys.stdout, "reconfigure"):
 if hasattr(sys.stderr, "reconfigure"):
     sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
-from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import Depends, FastAPI, Header, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.staticfiles import StaticFiles
 import uvicorn
+
+# Auth & Deployment Configuration (override via Environment Variables saat deploy cloud)
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "vitalink16")
+AUTH_SECRET = os.environ.get("AUTH_SECRET", "vita-link-kel16-ftui-2026")
+BRIDGE_API_KEY = os.environ.get("BRIDGE_API_KEY", "").strip()
+
+def compute_admin_token() -> str:
+    return hmac.new(
+        AUTH_SECRET.encode("utf-8"),
+        ADMIN_PASSWORD.encode("utf-8"),
+        hashlib.sha256
+    ).hexdigest()
+
+def is_valid_admin_token(token: Optional[str]) -> bool:
+    if not token:
+        return False
+    return hmac.compare_digest(token.strip(), compute_admin_token())
+
+async def require_admin(x_admin_token: Optional[str] = Header(default=None)):
+    if not is_valid_admin_token(x_admin_token):
+        raise HTTPException(
+            status_code=401,
+            detail="Akses ditolak: Login sebagai Admin diperlukan untuk melakukan aksi ini."
+        )
+    return True
+
+async def verify_bridge_key(x_bridge_key: Optional[str] = Header(default=None)):
+    if BRIDGE_API_KEY:
+        if not x_bridge_key or not hmac.compare_digest(x_bridge_key.strip(), BRIDGE_API_KEY):
+            raise HTTPException(status_code=401, detail="Invalid X-Bridge-Key")
+    return True
 
 # Database & path config
 DIR_PATH = os.path.dirname(os.path.abspath(__file__))
@@ -48,6 +82,14 @@ def init_db():
         print(f"[DATABASE ERROR] Inisialisasi gagal: {e}")
 
 init_db()
+
+# Koordinat Posko Induk SAR (Default: Klinik Satelit UI — dapat dipindahkan oleh Admin)
+DEFAULT_BASE_STATION = {
+    "name": "Posko Induk SAR — Klinik Satelit UI",
+    "lat": -6.3611270,
+    "lng": 106.8226075
+}
+base_station_state: Dict[str, object] = dict(DEFAULT_BASE_STATION)
 
 # State data korban (in-memory)
 victims_state: Dict[str, dict] = {
@@ -167,7 +209,7 @@ def compute_triage(spo2, bpm, temp, man_down, is_hardware=False, max_ok=True, fi
     else:
         return "green", "HIJAU - Stabil"
 
-def save_telemetry_to_db(dev_id, spo2, bpm, temp, man_down, lat, lng, rssi=None):
+def save_telemetry_to_db(dev_id, spo2, bpm, temp, man_down, lat, lng, rssi=None, snr=None):
     try:
         conn = get_db()
         cursor = conn.cursor()
@@ -175,7 +217,7 @@ def save_telemetry_to_db(dev_id, spo2, bpm, temp, man_down, lat, lng, rssi=None)
             """INSERT INTO telemetry_logs 
                (device_id, spo2, heart_rate, body_temperature, is_man_down, rssi, snr) 
                VALUES (?, ?, ?, ?, ?, ?, ?)""",
-            (dev_id, float(spo2), int(bpm), float(temp), 1 if man_down else 0, rssi or -85, 5.0)
+            (dev_id, float(spo2), int(bpm), float(temp), 1 if man_down else 0, rssi if rssi is not None else -85, float(snr) if snr is not None else 5.0)
         )
         cursor.execute(
             """INSERT INTO gps_logs 
@@ -273,6 +315,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Mount folder static untuk aset visual (logo DTE FTUI, render 3D presentasi)
+STATIC_DIR = os.path.join(DIR_PATH, "static")
+os.makedirs(STATIC_DIR, exist_ok=True)
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+
 # Routes
 
 @app.get("/")
@@ -296,6 +343,28 @@ async def get_analytics_page():
         os.path.join(DIR_PATH, "index.html"),
         headers={"Cache-Control": "no-cache, no-store, must-revalidate"}
     )
+
+# Auth Routes (Admin vs Guest Mode)
+
+@app.post("/api/auth/login")
+async def admin_login(payload: dict):
+    """Memverifikasi password Admin Kelompok 16 dan mengembalikan session token"""
+    password = str(payload.get("password", "")).strip()
+    if password and hmac.compare_digest(password, ADMIN_PASSWORD):
+        return {
+            "status": "success",
+            "role": "admin",
+            "token": compute_admin_token(),
+            "message": "Login Admin berhasil"
+        }
+    raise HTTPException(status_code=401, detail="Password Admin salah. Silakan coba lagi.")
+
+@app.get("/api/auth/verify")
+async def verify_auth(x_admin_token: Optional[str] = Header(default=None)):
+    """Memverifikasi apakah token Admin yang tersimpan di browser masih valid"""
+    if is_valid_admin_token(x_admin_token):
+        return {"authenticated": True, "role": "admin"}
+    return {"authenticated": False, "role": "guest"}
 
 @app.get("/api/victims")
 async def get_victims():
@@ -327,8 +396,45 @@ async def get_victim_detail(dev_id: str):
         return JSONResponse(victims_state[dev_id])
     raise HTTPException(status_code=404, detail="Perangkat korban tidak ditemukan")
 
+def normalize_telemetry_payload(payload: dict) -> dict:
+    """Ekspansi otomatis JSON ringkas LoRa ({"id":...,"sp":...,"tp":...}) ke format lengkap"""
+    if "id" in payload and "device_id" not in payload:
+        def _b(v):
+            return bool(int(v)) if isinstance(v, (int, float, str)) and str(v).isdigit() else bool(v)
+        expanded = {
+            "device_id": str(payload.get("id", "BRACELET-01")),
+            "name": payload.get("name", "Korban Fisik (Hardware ESP32)"),
+            "spo2": float(payload.get("sp", 0.0)),
+            "bpm": int(float(payload.get("bp", 0))),
+            "temp": float(payload.get("tp", 0.0)),
+            "temp_manual": _b(payload.get("tm", 0)),
+            "manDown": _b(payload.get("md", 0)),
+            "lat": float(payload.get("la", 0.0)),
+            "lng": float(payload.get("ln", 0.0)),
+            "gps_fixed": _b(payload.get("gf", 0)),
+            "nmea_valid": _b(payload.get("nv", 0)),
+            "satellites": int(float(payload.get("st", 0))),
+            "adxl_ok": _b(payload.get("ax", 0)),
+            "adxl345_ok": _b(payload.get("ax", 0)),
+            "max30102_ok": _b(payload.get("mx", 0)),
+            "mlx90614_ok": _b(payload.get("ml", 0)),
+            "finger": _b(payload.get("fg", 0)),
+            "lora_ok": True,
+            "lora_pkts": int(float(payload.get("pk", 0))),
+        }
+        if "gateway_rssi" in payload:
+            expanded["gateway_rssi"] = payload["gateway_rssi"]
+            expanded["rssi"] = payload["gateway_rssi"]
+        elif "rssi" in payload:
+            expanded["rssi"] = payload["rssi"]
+        if "gateway_snr" in payload:
+            expanded["gateway_snr"] = payload["gateway_snr"]
+        return expanded
+    return payload
+
 async def process_telemetry_payload(payload: dict):
     """Fungsi bersama untuk memproses telemetri dari hardware / serial / simulasi"""
+    payload = normalize_telemetry_payload(payload)
     dev_id = payload.get("device_id", "BRACELET-01")
 
     if dev_id not in victims_state:
@@ -349,14 +455,21 @@ async def process_telemetry_payload(payload: dict):
             "last_seen": time.time()
         }
     else:
-        if not payload.get("gps_fixed", False) and (payload.get("lat") == 0.0 or "lat" not in payload):
-            saved_lat = victims_state[dev_id].get("lat", -6.3615)
-            saved_lng = victims_state[dev_id].get("lng", 106.8280)
+        lat_in = payload.get("lat")
+        lng_in = payload.get("lng")
+        is_indoor = (not payload.get("gps_fixed", False)) and (lat_in is None or lng_in is None or float(lat_in) == 0.0 or float(lng_in) == 0.0)
+        if is_indoor:
+            saved_lat = victims_state[dev_id].get("lat") or -6.3620
+            saved_lng = victims_state[dev_id].get("lng") or 106.8270
+            if float(saved_lat) == 0.0 or float(saved_lng) == 0.0:
+                saved_lat, saved_lng = -6.3620, 106.8270
             victims_state[dev_id].update(payload)
             victims_state[dev_id]["lat"] = saved_lat
             victims_state[dev_id]["lng"] = saved_lng
+            victims_state[dev_id]["indoor_fallback"] = True
         else:
             victims_state[dev_id].update(payload)
+            victims_state[dev_id]["indoor_fallback"] = False
         if "gateway_rssi" in payload:
             victims_state[dev_id]["rssi"] = payload["gateway_rssi"]
         victims_state[dev_id]["is_hardware"] = True
@@ -388,7 +501,7 @@ async def process_telemetry_payload(payload: dict):
     if old_status != status:
         record_triage_event(dev_id, status, f"Perubahan Triage Hardware: {status_text}")
 
-    save_telemetry_to_db(dev_id, v["spo2"], v["bpm"], v["temp"], v.get("manDown", False), v["lat"], v["lng"], v.get("rssi"))
+    save_telemetry_to_db(dev_id, v["spo2"], v["bpm"], v["temp"], v.get("manDown", False), v["lat"], v["lng"], v.get("rssi"), v.get("gateway_snr"))
 
     await manager.broadcast({
         "type": "TELEMETRY_UPDATE",
@@ -404,18 +517,18 @@ async def process_telemetry_payload(payload: dict):
     return {"status": "success", "message": "Hardware telemetry ingested", "device_id": dev_id}
 
 @app.post("/api/telemetry")
-async def post_telemetry(payload: dict):
-    """Menerima telemetri via /api/telemetry (digunakan oleh Web UI simulation)"""
+async def post_telemetry(payload: dict, _admin: bool = Depends(require_admin)):
+    """Menerima telemetri simulasi cepat via Web UI (Khusus Admin)"""
     return await process_telemetry_payload(payload)
 
 @app.post("/api/telemetry/inject")
-async def post_telemetry_inject(payload: dict):
+async def post_telemetry_inject(payload: dict, _bridge: bool = Depends(verify_bridge_key)):
     """Menerima telemetri via /api/telemetry/inject (digunakan oleh serial_bridge.py)"""
     return await process_telemetry_payload(payload)
 
 @app.post("/api/victims/{dev_id}/action")
-async def update_victim_action(dev_id: str, payload: dict):
-    """Memperbarui status evakuasi SAR (DISPATCHED, EVACUATED, RESET)"""
+async def update_victim_action(dev_id: str, payload: dict, _admin: bool = Depends(require_admin)):
+    """Memperbarui status evakuasi SAR (DISPATCHED, EVACUATED, RESET) — Khusus Admin"""
     action = payload.get("action", "RESET")
     if dev_id in victims_state:
         victims_state[dev_id]["evacuation_status"] = action
@@ -431,7 +544,7 @@ async def update_victim_action(dev_id: str, payload: dict):
     raise HTTPException(status_code=404, detail="Device not found")
 
 @app.post("/api/victims/{dev_id}/notes")
-async def update_victim_notes(dev_id: str, payload: dict):
+async def update_victim_notes(dev_id: str, payload: dict, _admin: bool = Depends(require_admin)):
     """Menyimpan catatan medis / SAR dari posko ke database dan broadcast"""
     note = payload.get("notes", "").strip()
     if dev_id in victims_state:
@@ -526,8 +639,38 @@ async def get_dashboard_stats():
         "timestamp": datetime.now().isoformat()
     }
 
+@app.get("/api/base-station")
+async def get_base_station():
+    """Mengambil lokasi Posko Induk SAR aktif saat ini"""
+    return JSONResponse(base_station_state)
+
+@app.post("/api/base-station")
+async def update_base_station(payload: dict, _admin: bool = Depends(require_admin)):
+    """Memindahkan lokasi Posko Induk SAR (Khusus Admin) dan sinkron ke semua klien"""
+    try:
+        lat = float(payload.get("lat"))
+        lng = float(payload.get("lng"))
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=400, detail="Koordinat lat/lng tidak valid.")
+
+    if not (-90.0 <= lat <= 90.0 and -180.0 <= lng <= 180.0):
+        raise HTTPException(status_code=400, detail="Koordinat di luar jangkauan valid.")
+
+    name = str(payload.get("name") or base_station_state.get("name") or DEFAULT_BASE_STATION["name"]).strip()
+    base_station_state["lat"] = round(lat, 7)
+    base_station_state["lng"] = round(lng, 7)
+    base_station_state["name"] = name
+
+    await manager.broadcast({
+        "type": "BASE_STATION_UPDATE",
+        "timestamp": time.time(),
+        "base_station": dict(base_station_state)
+    })
+    print(f"[POSKO] Lokasi Posko dipindahkan ke {base_station_state['lat']}, {base_station_state['lng']} ({name})")
+    return {"status": "success", "base_station": dict(base_station_state)}
+
 @app.post("/api/simulation/reset")
-async def reset_simulation():
+async def reset_simulation(_admin: bool = Depends(require_admin)):
     """Mengembalikan data korban simulasi ke kondisi awal"""
     for v in victims_state.values():
         if not v.get("is_hardware"):
@@ -553,6 +696,7 @@ async def websocket_endpoint(websocket: WebSocket):
     await websocket.send_json({
         "type": "INITIAL_STATE",
         "all_victims": list(victims_state.values()),
+        "base_station": dict(base_station_state),
         "server_time": time.time()
     })
     try:
@@ -573,8 +717,9 @@ if __name__ == "__main__":
     import argparse
     import socket
 
+    default_port = int(os.environ.get("PORT", 8000))
     parser = argparse.ArgumentParser(description="VITA-Link Web GIS Server")
-    parser.add_argument("--port", type=int, default=8000, help="Port server HTTP/WebSocket (default: 8000)")
+    parser.add_argument("--port", type=int, default=default_port, help="Port server HTTP/WebSocket (default: PORT env or 8000)")
     parser.add_argument("--host", type=str, default="0.0.0.0", help="Host interface (default: 0.0.0.0)")
     args = parser.parse_args()
 

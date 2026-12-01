@@ -33,20 +33,56 @@ def auto_detect_esp32_port(preferred_port=None):
     for p in ports:
         desc = (p.description or "").lower()
         hwid = (p.hwid or "").lower()
+        if "bluetooth" in desc:
+            continue
         if any(keyword in desc or keyword in hwid for keyword in ["ch340", "cp210", "usb-serial", "uart", "esp32"]):
             return p.device
-            
-    return ports[0].device
+
+    non_bt = [p for p in ports if "bluetooth" not in (p.description or "").lower()]
+    return non_bt[0].device if non_bt else (preferred_port or "COM23")
 
 def parse_telemetry_line(raw_line):
     raw_line = raw_line.strip()
     if not raw_line:
         return None
 
-    # Format JSON terstruktur dari ESP32
+    # Format JSON terstruktur dari ESP32 (mendukung JSON penuh maupun JSON ringkas LoRa)
     if raw_line.startswith("{") and raw_line.endswith("}"):
         try:
-            return json.loads(raw_line)
+            obj = json.loads(raw_line)
+            if "id" in obj and "device_id" not in obj:
+                def _b(v):
+                    return bool(int(v)) if isinstance(v, (int, float, str)) and str(v).isdigit() else bool(v)
+                expanded = {
+                    "device_id": str(obj.get("id", "BRACELET-01")),
+                    "name": obj.get("name", "Korban Fisik (Hardware ESP32)"),
+                    "spo2": float(obj.get("sp", 0.0)),
+                    "bpm": int(float(obj.get("bp", 0))),
+                    "temp": float(obj.get("tp", 0.0)),
+                    "temp_manual": _b(obj.get("tm", 0)),
+                    "manDown": _b(obj.get("md", 0)),
+                    "lat": float(obj.get("la", 0.0)),
+                    "lng": float(obj.get("ln", 0.0)),
+                    "gps_fixed": _b(obj.get("gf", 0)),
+                    "nmea_valid": _b(obj.get("nv", 0)),
+                    "satellites": int(float(obj.get("st", 0))),
+                    "adxl_ok": _b(obj.get("ax", 0)),
+                    "adxl345_ok": _b(obj.get("ax", 0)),
+                    "max30102_ok": _b(obj.get("mx", 0)),
+                    "mlx90614_ok": _b(obj.get("ml", 0)),
+                    "finger": _b(obj.get("fg", 0)),
+                    "lora_ok": True,
+                    "lora_pkts": int(float(obj.get("pk", 0))),
+                }
+                if "gateway_rssi" in obj:
+                    expanded["gateway_rssi"] = obj["gateway_rssi"]
+                    expanded["rssi"] = obj["gateway_rssi"]
+                elif "rssi" in obj:
+                    expanded["rssi"] = obj["rssi"]
+                if "gateway_snr" in obj:
+                    expanded["gateway_snr"] = obj["gateway_snr"]
+                return expanded
+            return obj
         except Exception:
             pass
 
@@ -80,7 +116,7 @@ def console_input_loop(ser):
         except Exception:
             break
 
-def run_serial_bridge(port_name="auto", baud_rate=115200, server_url=None):
+def run_serial_bridge(port_name="auto", baud_rate=115200, server_url=None, bridge_key=None):
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace", line_buffering=True)
     if hasattr(sys.stderr, "reconfigure"):
@@ -90,10 +126,14 @@ def run_serial_bridge(port_name="auto", baud_rate=115200, server_url=None):
     inject_url = server_url or DEFAULT_SERVER_URL
     if not inject_url.endswith("/api/telemetry/inject"):
         inject_url = inject_url.rstrip("/") + "/api/telemetry/inject"
+    api_key = (bridge_key if bridge_key is not None else os.environ.get("BRIDGE_API_KEY", "")).strip()
+    post_headers = {"X-Bridge-Key": api_key} if api_key else {}
 
     print(f"\n[BRIDGE] VITA-Link Serial Bridge")
     print(f"Port  : {target_port} ({baud_rate} baud)")
     print(f"Server: {inject_url}")
+    if api_key:
+        print("Auth  : X-Bridge-Key Aktif")
     print("Kontrol: 'jatuh' (alarm), 'swap' (pin GPS), 'baud' (baudrate), angka (suhu)\n", flush=True)
 
     while True:
@@ -179,18 +219,27 @@ def run_serial_bridge(port_name="auto", baud_rate=115200, server_url=None):
 
                         status_str = "[ALERT] MAN-DOWN (JATUH)" if man_down else "[OK] Normal"
 
-                        # Kirim ke backend Web GIS
+                        # Kirim ke backend Web GIS (timeout 5.0s agar aman untuk server cloud)
                         web_status = ""
                         try:
-                            res = requests.post(inject_url, json=data, timeout=1.5)
+                            res = requests.post(inject_url, json=data, headers=post_headers, timeout=5.0)
                             if res.status_code == 200:
                                 web_status = "[OK] Terkirim ke Web GIS"
+                            elif res.status_code == 401:
+                                web_status = "[AUTH ERROR] X-Bridge-Key tidak cocok"
+                            else:
+                                web_status = f"[WARN] HTTP {res.status_code}"
                         except requests.exceptions.ConnectionError:
                             web_status = "[WARN] Server offline"
+                        except requests.exceptions.Timeout:
+                            web_status = "[WARN] Server timeout (>5s)"
                         except Exception as err:
                             web_status = f"[ERROR] {err}"
 
-                        print(f"[DATA] SpO2: {spo2_str} | BPM: {bpm_str} | Suhu: {temp_str} | GPS: {gps_str} | Status: {status_str} | {web_status}", flush=True)
+                        rssi_val = data.get('gateway_rssi', data.get('rssi'))
+                        snr_val = data.get('gateway_snr')
+                        rf_str = f" | LoRa: {rssi_val} dBm" + (f" (SNR {snr_val} dB)" if snr_val is not None else "") if rssi_val is not None else ""
+                        print(f"[DATA] SpO2: {spo2_str} | BPM: {bpm_str} | Suhu: {temp_str} | GPS: {gps_str}{rf_str} | Status: {status_str} | {web_status}", flush=True)
                     else:
                         print(f"[RAW] {raw}")
                 time.sleep(0.02)
@@ -218,7 +267,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="VITA-Link Serial Port Ingestion Bridge")
     parser.add_argument("--port", type=str, default="auto", help="Nama port COM ESP32 (default: auto-detect)")
     parser.add_argument("--baud", type=int, default=115200, help="Baud rate (default: 115200)")
-    parser.add_argument("--server", type=str, default=DEFAULT_SERVER_URL, help="URL Backend Web GIS (misal: http://192.168.1.10:8000)")
+    parser.add_argument("--server", type=str, default=DEFAULT_SERVER_URL, help="URL Backend Web GIS (misal: https://vitalink.onrender.com)")
+    parser.add_argument("--key", type=str, default=None, help="Opsional: X-Bridge-Key jika server cloud memakai BRIDGE_API_KEY")
     args = parser.parse_args()
 
-    run_serial_bridge(args.port, args.baud, args.server)
+    run_serial_bridge(args.port, args.baud, args.server, args.key)

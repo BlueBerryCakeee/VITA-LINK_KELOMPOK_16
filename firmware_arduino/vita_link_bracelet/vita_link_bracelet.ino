@@ -120,18 +120,22 @@ uint8_t lora_version = 0;
 unsigned long lora_packet_count = 0;
 
 uint8_t loraReadRegister(uint8_t address) {
+  SPI.beginTransaction(SPISettings(1000000, MSBFIRST, SPI_MODE0));
   digitalWrite(LORA_SS_PIN, LOW);
   SPI.transfer(address & 0x7F);
   uint8_t val = SPI.transfer(0x00);
   digitalWrite(LORA_SS_PIN, HIGH);
+  SPI.endTransaction();
   return val;
 }
 
 void loraWriteRegister(uint8_t address, uint8_t val) {
+  SPI.beginTransaction(SPISettings(1000000, MSBFIRST, SPI_MODE0));
   digitalWrite(LORA_SS_PIN, LOW);
   SPI.transfer(address | 0x80);
   SPI.transfer(val);
   digitalWrite(LORA_SS_PIN, HIGH);
+  SPI.endTransaction();
 }
 
 bool initLoRa() {
@@ -141,11 +145,11 @@ bool initLoRa() {
 
   // Pulse Reset Hardware
   digitalWrite(LORA_RST_PIN, LOW);
-  delay(10);
+  delay(20);
   digitalWrite(LORA_RST_PIN, HIGH);
-  delay(10);
+  delay(20);
 
-  SPI.begin(LORA_SCK_PIN, LORA_MISO_PIN, LORA_MOSI_PIN, LORA_SS_PIN);
+  SPI.begin(LORA_SCK_PIN, LORA_MISO_PIN, LORA_MOSI_PIN, -1);
 
   lora_version = loraReadRegister(LORA_REG_VERSION);
   if (lora_version != 0x12) {
@@ -893,16 +897,34 @@ void loop() {
         String(",\"lora_pkts\":") + String(lora_packet_count) + 
         "}";
 
-    // 1. Kirim via USB Serial ke serial_bridge.py
+    // 1. Kirim JSON lengkap via USB Serial ke serial_bridge.py
     Serial.println(payload);
 
-    // 2. Pancarkan ke udara via LoRa SX1276 jika modul terdeteksi
+    // 2. Pancarkan JSON ringkas (< 170 bytes, aman dari batas FIFO 255 byte SX1276) via LoRa 915 MHz
     if (lora_detected) {
-      bool sent = loraSendPacket(payload);
+      String loraPayload =
+          "{\"id\":\"BRACELET-01\"" +
+          String(",\"sp\":") + String(current_spo2, 1) +
+          String(",\"bp\":") + String(current_bpm) +
+          String(",\"tp\":") + String(current_temperature, 1) +
+          String(",\"tm\":") + (temp_manual_input ? "1" : "0") +
+          String(",\"md\":") + (current_man_down ? "1" : "0") +
+          String(",\"la\":") + String(current_lat, 6) +
+          String(",\"ln\":") + String(current_lng, 6) +
+          String(",\"gf\":") + (gps_fixed ? "1" : "0") +
+          String(",\"nv\":") + (valid_nmea_count > 0 ? "1" : "0") +
+          String(",\"st\":") + String(satellites_seen) +
+          String(",\"ax\":") + (adxl_detected ? "1" : "0") +
+          String(",\"mx\":") + (max_detected ? "1" : "0") +
+          String(",\"ml\":") + (mlx_detected ? "1" : "0") +
+          String(",\"fg\":") + (finger_detected ? "1" : "0") +
+          String(",\"pk\":") + String(lora_packet_count) +
+          "}";
+      bool sent = loraSendPacket(loraPayload);
       if (sent) {
         lora_packet_count++;
         Serial.printf("[LORA TX #%lu] Paket terkirim ke udara via 915 MHz (%d bytes)\n",
-                      lora_packet_count, payload.length());
+                      lora_packet_count, loraPayload.length());
       } else {
         Serial.println("[LORA TX] Gagal memancarkan paket (Timeout)");
       }

@@ -51,18 +51,22 @@ bool lora_ok = false;
 unsigned long packets_received = 0;
 
 uint8_t loraReadRegister(uint8_t address) {
+  SPI.beginTransaction(SPISettings(1000000, MSBFIRST, SPI_MODE0));
   digitalWrite(LORA_SS_PIN, LOW);
   SPI.transfer(address & 0x7F);
   uint8_t val = SPI.transfer(0x00);
   digitalWrite(LORA_SS_PIN, HIGH);
+  SPI.endTransaction();
   return val;
 }
 
 void loraWriteRegister(uint8_t address, uint8_t val) {
+  SPI.beginTransaction(SPISettings(1000000, MSBFIRST, SPI_MODE0));
   digitalWrite(LORA_SS_PIN, LOW);
   SPI.transfer(address | 0x80);
   SPI.transfer(val);
   digitalWrite(LORA_SS_PIN, HIGH);
+  SPI.endTransaction();
 }
 
 bool initLoRaReceiver() {
@@ -72,11 +76,11 @@ bool initLoRaReceiver() {
 
   // Reset Hardware
   digitalWrite(LORA_RST_PIN, LOW);
-  delay(10);
+  delay(20);
   digitalWrite(LORA_RST_PIN, HIGH);
-  delay(10);
+  delay(20);
 
-  SPI.begin(LORA_SCK_PIN, LORA_MISO_PIN, LORA_MOSI_PIN, LORA_SS_PIN);
+  SPI.begin(LORA_SCK_PIN, LORA_MISO_PIN, LORA_MOSI_PIN, -1);
 
   uint8_t version = loraReadRegister(LORA_REG_VERSION);
   if (version != 0x12) {
@@ -130,6 +134,22 @@ void setup() {
   }
 }
 
+String extractJsonVal(const String& json, const String& key) {
+  String pat = "\"" + key + "\":";
+  int idx = json.indexOf(pat);
+  if (idx < 0) return "";
+  int start = idx + pat.length();
+  if (start < (int)json.length() && json[start] == '"') {
+    start++;
+    int end = json.indexOf('"', start);
+    return (end > start) ? json.substring(start, end) : "";
+  }
+  int endComma = json.indexOf(',', start);
+  int endBrace = json.indexOf('}', start);
+  int end = (endComma >= 0 && (endBrace < 0 || endComma < endBrace)) ? endComma : endBrace;
+  return (end > start) ? json.substring(start, end) : "";
+}
+
 void loop() {
   if (!lora_ok) {
     delay(1000);
@@ -164,8 +184,48 @@ void loop() {
 
       packets_received++;
 
-      // Jika packet adalah JSON, suntikkan RSSI dan SNR aktual dari gateway
-      if (packet.startsWith("{") && packet.endsWith("}")) {
+      // Jika menerima JSON ringkas dari gelang ({"id":...}), ekspansi ke JSON lengkap untuk serial_bridge.py & Web GIS
+      if (packet.startsWith("{\"id\":") && packet.endsWith("}")) {
+        String id  = extractJsonVal(packet, "id");
+        String sp  = extractJsonVal(packet, "sp");
+        String bp  = extractJsonVal(packet, "bp");
+        String tp  = extractJsonVal(packet, "tp");
+        String tm  = extractJsonVal(packet, "tm") == "1" ? "true" : "false";
+        String md  = extractJsonVal(packet, "md") == "1" ? "true" : "false";
+        String la  = extractJsonVal(packet, "la");
+        String ln  = extractJsonVal(packet, "ln");
+        String gf  = extractJsonVal(packet, "gf") == "1" ? "true" : "false";
+        String nv  = extractJsonVal(packet, "nv") == "1" ? "true" : "false";
+        String st  = extractJsonVal(packet, "st");
+        String ax  = extractJsonVal(packet, "ax") == "1" ? "true" : "false";
+        String mx  = extractJsonVal(packet, "mx") == "1" ? "true" : "false";
+        String ml  = extractJsonVal(packet, "ml") == "1" ? "true" : "false";
+        String fg  = extractJsonVal(packet, "fg") == "1" ? "true" : "false";
+        String pk  = extractJsonVal(packet, "pk");
+
+        packet = "{\"device_id\":\"" + id + "\"" +
+                 ",\"name\":\"Korban Fisik (Hardware ESP32)\"" +
+                 ",\"spo2\":" + sp +
+                 ",\"bpm\":" + bp +
+                 ",\"temp\":" + tp +
+                 ",\"temp_manual\":" + tm +
+                 ",\"manDown\":" + md +
+                 ",\"lat\":" + la +
+                 ",\"lng\":" + ln +
+                 ",\"rssi\":" + String(rssi) +
+                 ",\"gateway_rssi\":" + String(rssi) +
+                 ",\"gateway_snr\":" + String(snr, 1) +
+                 ",\"gps_fixed\":" + gf +
+                 ",\"nmea_valid\":" + nv +
+                 ",\"satellites\":" + st +
+                 ",\"adxl_ok\":" + ax +
+                 ",\"adxl345_ok\":" + ax +
+                 ",\"max30102_ok\":" + mx +
+                 ",\"mlx90614_ok\":" + ml +
+                 ",\"finger\":" + fg +
+                 ",\"lora_ok\":true" +
+                 ",\"lora_pkts\":" + pk + "}";
+      } else if (packet.startsWith("{") && packet.endsWith("}")) {
         packet = packet.substring(0, packet.length() - 1); // Buang '}' penutup
         packet += ",\"gateway_rssi\":" + String(rssi) + ",\"gateway_snr\":" + String(snr, 1) + "}";
       }

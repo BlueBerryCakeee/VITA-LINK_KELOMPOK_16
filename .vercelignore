@@ -1,0 +1,12 @@
+# Hanya deploy file frontend statis ke Vercel (index.html, analytics.html, static/*)
+# Backend Python (server.py) tetap di-deploy di Render / laptop posko (Cloudflare Tunnel)
+firmware_arduino/
+*.py
+*.db
+*.sql
+*.ini
+*.md
+requirements.txt
+__pycache__/
+.pio/
+.vscode/

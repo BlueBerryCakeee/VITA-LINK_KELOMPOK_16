@@ -4,46 +4,178 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>VITA-Link | Tactical Disaster Triage GIS Command Center</title>
-    <!-- Google Fonts -->
+    <link rel="icon" type="image/png" href="/static/vitalink-icon.png">
+    <!-- Early theme restore (prevents flash) -->
+    <script>
+        (function() {
+            const savedTheme = localStorage.getItem('vitalink_theme');
+            if (savedTheme === 'dark') {
+                document.documentElement.setAttribute('data-theme', 'dark');
+            }
+        })();
+    </script>
+    <!-- Google Fonts (Inter + JetBrains Mono — matching VITA-Link Presentation) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <!-- Leaflet CSS -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <style>
         :root {
-            --bg-base: #060913;
-            --bg-surface: #0a0f1d;
-            --bg-card: rgba(15, 23, 42, 0.75);
-            --bg-card-hover: rgba(24, 36, 60, 0.85);
-            --border-subtle: rgba(255, 255, 255, 0.08);
-            --border-highlight: rgba(56, 189, 248, 0.3);
-            
-            --color-primary: #38bdf8;
-            --color-primary-glow: rgba(56, 189, 248, 0.4);
-            
-            --color-red: #ef4444;
-            --color-red-glow: rgba(239, 68, 68, 0.35);
-            --color-red-bg: rgba(239, 68, 68, 0.12);
-            
-            --color-yellow: #f59e0b;
-            --color-yellow-glow: rgba(245, 158, 11, 0.35);
-            --color-yellow-bg: rgba(245, 158, 11, 0.12);
-            
-            --color-green: #10b981;
-            --color-green-glow: rgba(16, 185, 129, 0.35);
-            --color-green-bg: rgba(16, 185, 129, 0.12);
-            
-            --color-purple: #a855f7;
-            --color-purple-bg: rgba(168, 85, 247, 0.12);
+            /* VITA-Link Presentation Color Palette — Light Mode */
+            --bg-base: #f1f1f1;
+            --bg-surface: #ffffff;
+            --bg-subtle: #f5f5f7;
+            --bg-card: #ffffff;
+            --bg-card-hover: #faf9ff;
+            --surface-elevated: #ffffff;
+            --surface-input: #ffffff;
+            --surface-metric: #ffffff;
+            --border-subtle: #e4e4e7;
+            --border-strong: #d4d4d8;
+            --border-highlight: rgba(153, 118, 255, 0.55);
 
-            --text-main: #f8fafc;
-            --text-muted: #94a3b8;
-            --text-dim: #64748b;
-            
-            --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            /* Brand Violet & Network Cyan from PPT */
+            --color-primary: #9976ff;
+            --color-primary-dark: #7c52ff;
+            --color-primary-glow: rgba(153, 118, 255, 0.28);
+            --color-primary-bg: rgba(153, 118, 255, 0.12);
+
+            --color-cyan: #0090b7;
+            --color-cyan-bright: #00c8ff;
+            --color-cyan-bg: rgba(0, 144, 183, 0.10);
+
+            /* Auto Triage Color Grading (Slide 6 Exact Colors) */
+            --color-red: #db3c2c;
+            --color-red-text: #b91c1c;
+            --color-red-glow: rgba(219, 60, 44, 0.25);
+            --color-red-bg: rgba(219, 60, 44, 0.10);
+
+            --color-yellow: #ffe600;
+            --color-yellow-border: #eab308;
+            --color-yellow-text: #854d0e;
+            --color-yellow-glow: rgba(234, 179, 8, 0.28);
+            --color-yellow-bg: rgba(255, 230, 0, 0.22);
+
+            --color-green: #7dd957;
+            --color-green-dark: #16a34a;
+            --color-green-text: #166534;
+            --color-green-glow: rgba(125, 217, 87, 0.30);
+            --color-green-bg: rgba(125, 217, 87, 0.18);
+
+            --color-purple: #9976ff;
+            --color-purple-bg: rgba(153, 118, 255, 0.14);
+
+            --text-main: #111111;
+            --heading-ink: #000000;
+            --text-muted: #545454;
+            --text-dim: #737373;
+
+            --val-red: #db3c2c;
+            --val-yellow: #b45309;
+            --val-green: #15803d;
+
+            --caution-red-text: #991b1b;
+            --caution-yellow-text: #713f12;
+            --caution-green-text: #166534;
+
+            --hw-badge-bg: #111111;
+            --summary-total-active-bg: #111111;
+            --summary-total-active-text: #ffffff;
+            --map-bg: #e5e7eb;
+            --map-switch-bg: rgba(255, 255, 255, 0.94);
+            --welcome-bg:
+                radial-gradient(circle at 12% 18%, rgba(153, 118, 255, 0.16) 0%, transparent 45%),
+                radial-gradient(circle at 88% 82%, rgba(0, 200, 255, 0.13) 0%, transparent 45%),
+                rgba(241, 241, 241, 0.96);
+            --card-shadow: 0 3px 12px rgba(0, 0, 0, 0.04);
+            --shell-shadow: 0 24px 70px rgba(0, 0, 0, 0.10), 0 4px 16px rgba(153, 118, 255, 0.08);
+            --progress-track: #e4e4e7;
+            --offline-chip-bg: #e4e4e7;
+            --offline-chip-text: #52525b;
+            --offline-chip-border: #d4d4d8;
+
+            --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
             --font-mono: 'JetBrains Mono', monospace;
         }
+
+        /* =====================================================================
+           VITA-LINK PRESENTATION PALETTE — DARK MODE
+           ===================================================================== */
+        [data-theme="dark"] {
+            --bg-base: #09090e;
+            --bg-surface: #111118;
+            --bg-subtle: #181823;
+            --bg-card: #151520;
+            --bg-card-hover: #1d1d2d;
+            --surface-elevated: #111118;
+            --surface-input: #0d0d14;
+            --surface-metric: #101018;
+            --border-subtle: rgba(255, 255, 255, 0.09);
+            --border-strong: rgba(255, 255, 255, 0.16);
+            --border-highlight: rgba(153, 118, 255, 0.65);
+
+            --color-primary: #9976ff;
+            --color-primary-dark: #bca3ff;
+            --color-primary-glow: rgba(153, 118, 255, 0.36);
+            --color-primary-bg: rgba(153, 118, 255, 0.18);
+
+            --color-cyan: #00c8ff;
+            --color-cyan-bright: #38d9ff;
+            --color-cyan-bg: rgba(0, 200, 255, 0.14);
+
+            --color-red: #db3c2c;
+            --color-red-text: #fca5a5;
+            --color-red-glow: rgba(219, 60, 44, 0.40);
+            --color-red-bg: rgba(219, 60, 44, 0.18);
+
+            --color-yellow: #ffe600;
+            --color-yellow-border: #ffe600;
+            --color-yellow-text: #fef08a;
+            --color-yellow-glow: rgba(255, 230, 0, 0.32);
+            --color-yellow-bg: rgba(255, 230, 0, 0.15);
+
+            --color-green: #7dd957;
+            --color-green-dark: #7dd957;
+            --color-green-text: #b7f59c;
+            --color-green-glow: rgba(125, 217, 87, 0.34);
+            --color-green-bg: rgba(125, 217, 87, 0.16);
+
+            --text-main: #f4f4f7;
+            --heading-ink: #ffffff;
+            --text-muted: #a1a1b0;
+            --text-dim: #7c7c8d;
+
+            --val-red: #ff6b5e;
+            --val-yellow: #ffe600;
+            --val-green: #7dd957;
+
+            --caution-red-text: #fca5a5;
+            --caution-yellow-text: #fef08a;
+            --caution-green-text: #b7f59c;
+
+            --hw-badge-bg: #9976ff;
+            --summary-total-active-bg: #ffffff;
+            --summary-total-active-text: #111111;
+            --map-bg: #05050a;
+            --map-switch-bg: rgba(17, 17, 24, 0.92);
+            --welcome-bg:
+                radial-gradient(circle at 15% 18%, rgba(153, 118, 255, 0.20) 0%, transparent 45%),
+                radial-gradient(circle at 85% 82%, rgba(0, 200, 255, 0.15) 0%, transparent 45%),
+                rgba(9, 9, 14, 0.96);
+            --card-shadow: 0 4px 16px rgba(0, 0, 0, 0.38);
+            --shell-shadow: 0 28px 80px rgba(0, 0, 0, 0.72), 0 0 40px rgba(153, 118, 255, 0.12);
+            --progress-track: rgba(255, 255, 255, 0.10);
+            --offline-chip-bg: rgba(255, 255, 255, 0.08);
+            --offline-chip-text: #a1a1b0;
+            --offline-chip-border: rgba(255, 255, 255, 0.16);
+        }
+
+        /* Official VITA-Link Dual-Theme Logo Swap */
+        .logo-vitalink-light { display: block; }
+        .logo-vitalink-dark { display: none; }
+        [data-theme="dark"] .logo-vitalink-light { display: none; }
+        [data-theme="dark"] .logo-vitalink-dark { display: block; }
 
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
@@ -53,16 +185,36 @@
             background-color: var(--bg-base);
             color: var(--text-main);
             overflow: hidden;
-            background-image: 
-                radial-gradient(circle at 12% 15%, rgba(14, 165, 233, 0.07) 0%, transparent 45%),
-                radial-gradient(circle at 88% 85%, rgba(99, 102, 241, 0.05) 0%, transparent 45%);
+            transition: background-color 0.25s ease, color 0.25s ease;
         }
 
         /* Scrollbars */
-        ::-webkit-scrollbar { width: 5px; height: 5px; }
-        ::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.25); }
-        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
-        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-base); }
+        ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #9976ff; }
+
+        /* Theme Toggle Pill */
+        .btn-theme-toggle {
+            background: var(--bg-subtle);
+            border: 1px solid var(--border-strong);
+            color: var(--text-main);
+            padding: 5px 10px;
+            border-radius: 999px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+        .btn-theme-toggle:hover {
+            border-color: var(--color-primary);
+            background: var(--color-primary-bg);
+            color: var(--color-primary-dark);
+        }
 
         /* Sidebar */
         #sidebar {
@@ -73,13 +225,13 @@
             flex-direction: column;
             border-right: 1px solid var(--border-subtle);
             z-index: 1000;
-            box-shadow: 10px 0 35px rgba(0, 0, 0, 0.7);
+            box-shadow: 6px 0 28px rgba(0, 0, 0, 0.14);
             position: relative;
         }
 
         .sidebar-header {
-            padding: 16px 20px;
-            background: linear-gradient(180deg, #0d1527 0%, #090e1a 100%);
+            padding: 15px 18px 14px;
+            background: var(--surface-elevated);
             border-bottom: 1px solid var(--border-subtle);
             position: relative;
         }
@@ -90,97 +242,107 @@
             bottom: 0;
             left: 0;
             right: 0;
-            height: 1px;
-            background: linear-gradient(90deg, transparent, var(--color-primary), transparent);
-            opacity: 0.6;
+            height: 2px;
+            background: linear-gradient(90deg, #9976ff 0%, #00c8ff 65%, transparent 100%);
+            opacity: 0.8;
         }
 
         .brand-container {
             display: flex;
             align-items: center;
             justify-content: space-between;
+            gap: 8px;
         }
 
         .brand-title {
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 9px;
+            min-width: 0;
         }
 
-        .brand-icon {
-            width: 36px;
-            height: 36px;
-            background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+        .brand-logo-pill {
+            background: #ffffff;
+            border: 1px solid #e4e4e7;
             border-radius: 9px;
+            padding: 4px 7px;
             display: flex;
             align-items: center;
             justify-content: center;
-            box-shadow: 0 0 18px var(--color-primary-glow);
-            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            flex-shrink: 0;
         }
 
-        .brand-icon svg {
-            width: 20px;
-            height: 20px;
-            fill: #ffffff;
+        .brand-logo-pill img {
+            height: 25px;
+            width: auto;
+            display: block;
+            object-fit: contain;
         }
 
-        .brand-text h1 {
-            font-size: 1.2rem;
-            font-weight: 800;
-            letter-spacing: -0.5px;
-            background: linear-gradient(135deg, #ffffff 0%, #bae6fd 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            line-height: 1.1;
+        .brand-vitalink-wrap {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
         }
 
-        .brand-text span {
-            font-size: 0.65rem;
+        .brand-vitalink-wrap img {
+            height: 24px;
+            width: auto;
+            object-fit: contain;
+            object-position: left center;
+        }
+
+        .brand-sub {
+            font-size: 0.61rem;
             text-transform: uppercase;
-            letter-spacing: 1.2px;
-            color: var(--color-primary);
+            letter-spacing: 0.8px;
+            color: var(--text-muted);
             font-weight: 700;
+            display: block;
+            margin-top: 2px;
+            white-space: nowrap;
         }
 
         .connection-badge {
-            font-size: 0.68rem;
-            padding: 4px 10px;
+            font-size: 0.65rem;
+            padding: 4px 9px;
             border-radius: 9999px;
             font-weight: 700;
             display: inline-flex;
             align-items: center;
             gap: 6px;
             font-family: var(--font-mono);
-            letter-spacing: 0.4px;
+            letter-spacing: 0.3px;
             transition: all 0.3s ease;
+            white-space: nowrap;
+            flex-shrink: 0;
         }
 
         .conn-live {
-            background: rgba(16, 185, 129, 0.15);
-            color: #34d399;
-            border: 1px solid rgba(16, 185, 129, 0.4);
-            box-shadow: 0 0 10px rgba(16, 185, 129, 0.2);
+            background: var(--color-green-bg);
+            color: var(--color-green-text);
+            border: 1px solid rgba(125, 217, 87, 0.65);
         }
 
         .conn-offline {
-            background: rgba(239, 68, 68, 0.15);
-            color: #f87171;
-            border: 1px solid rgba(239, 68, 68, 0.4);
+            background: var(--color-red-bg);
+            color: var(--color-red-text);
+            border: 1px solid rgba(219, 60, 44, 0.40);
         }
 
         .dot-pulse {
             width: 7px;
             height: 7px;
             border-radius: 50%;
-            background: #10b981;
-            box-shadow: 0 0 8px #10b981;
+            background: var(--val-green);
+            box-shadow: 0 0 6px var(--val-green);
             animation: pulse-dot 1.5s infinite;
         }
 
         @keyframes pulse-dot {
             0% { transform: scale(0.9); opacity: 1; }
-            50% { transform: scale(1.6); opacity: 0.4; }
+            50% { transform: scale(1.5); opacity: 0.45; }
             100% { transform: scale(0.9); opacity: 1; }
         }
 
@@ -188,38 +350,44 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            margin-top: 12px;
-            padding-top: 10px;
-            border-top: 1px solid rgba(255, 255, 255, 0.06);
+            margin-top: 11px;
+            padding-top: 9px;
+            border-top: 1px solid var(--border-subtle);
             font-size: 0.72rem;
             color: var(--text-muted);
+            gap: 6px;
         }
 
         .time-box {
             font-family: var(--font-mono);
-            font-size: 0.75rem;
-            color: #e2e8f0;
+            font-size: 0.74rem;
+            color: var(--text-main);
+            font-weight: 600;
             display: flex;
             align-items: center;
-            gap: 6px;
+            gap: 5px;
+            background: var(--bg-subtle);
+            padding: 4px 8px;
+            border-radius: 7px;
+            border: 1px solid var(--border-subtle);
         }
 
-        .time-box span { color: var(--color-primary); font-weight: 700; }
+        .time-box span { color: var(--color-primary-dark); font-weight: 800; }
 
         .header-actions {
             display: flex;
             align-items: center;
-            gap: 6px;
+            gap: 5px;
         }
 
         .btn-ctrl {
-            background: rgba(30, 41, 59, 0.8);
-            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: var(--bg-subtle);
+            border: 1px solid var(--border-subtle);
             color: var(--text-muted);
-            padding: 5px 10px;
-            border-radius: 6px;
-            font-size: 0.7rem;
-            font-weight: 600;
+            padding: 5px 9px;
+            border-radius: 8px;
+            font-size: 0.69rem;
+            font-weight: 700;
             cursor: pointer;
             display: inline-flex;
             align-items: center;
@@ -228,42 +396,24 @@
         }
 
         .btn-ctrl:hover {
-            background: rgba(51, 65, 85, 0.95);
-            color: #ffffff;
+            background: var(--bg-card-hover);
+            color: var(--text-main);
             border-color: var(--color-primary);
             transform: translateY(-1px);
+            box-shadow: 0 3px 10px rgba(153, 118, 255, 0.16);
         }
 
         .btn-ctrl.active {
-            background: rgba(2, 132, 199, 0.25);
+            background: var(--color-primary);
             border-color: var(--color-primary);
             color: #ffffff;
-            box-shadow: 0 0 12px rgba(56, 189, 248, 0.25);
+            box-shadow: 0 4px 12px var(--color-primary-glow);
         }
-
-        /* Soundwave equalizer indicator */
-        .sound-wave {
-            display: inline-flex;
-            align-items: center;
-            gap: 2px;
-            height: 11px;
-        }
-
-        .sound-bar {
-            width: 2.5px;
-            height: 100%;
-            background: var(--color-primary);
-            border-radius: 1px;
-            animation: soundBounce 1s infinite alternate ease-in-out;
-        }
-        .sound-bar:nth-child(2) { animation-delay: 0.2s; height: 60%; }
-        .sound-bar:nth-child(3) { animation-delay: 0.4s; height: 80%; }
-        @keyframes soundBounce { 0% { height: 20%; } 100% { height: 100%; } }
 
         /* Evacuation Progress Meter */
         .evac-progress-wrap {
-            padding: 8px 16px;
-            background: rgba(15, 23, 42, 0.6);
+            padding: 9px 16px;
+            background: var(--bg-subtle);
             border-bottom: 1px solid var(--border-subtle);
             font-size: 0.7rem;
         }
@@ -272,13 +422,14 @@
             display: flex;
             justify-content: space-between;
             color: var(--text-muted);
-            margin-bottom: 4px;
-            font-weight: 600;
+            margin-bottom: 5px;
+            font-weight: 700;
+            letter-spacing: 0.3px;
         }
 
         .evac-progress-bar {
-            height: 5px;
-            background: rgba(255, 255, 255, 0.1);
+            height: 6px;
+            background: var(--progress-track);
             border-radius: 9999px;
             overflow: hidden;
             position: relative;
@@ -286,40 +437,39 @@
 
         .evac-progress-fill {
             height: 100%;
-            background: linear-gradient(90deg, #10b981 0%, #38bdf8 100%);
+            background: linear-gradient(90deg, #9976ff 0%, #00c8ff 55%, #7dd957 100%);
             border-radius: 9999px;
             width: 0%;
             transition: width 0.4s ease;
         }
 
-        /* Triage summary cards */
+        /* Triage summary cards (Slide 6 Color Grading) */
         .status-summary {
             display: grid;
             grid-template-columns: repeat(4, 1fr);
             gap: 8px;
             padding: 12px 16px;
-            background: rgba(10, 15, 29, 0.9);
+            background: var(--surface-elevated);
             border-bottom: 1px solid var(--border-subtle);
         }
 
         .summary-box {
             text-align: center;
             padding: 8px 6px;
-            border-radius: 8px;
+            border-radius: 10px;
             font-size: 0.7rem;
             font-weight: 700;
             cursor: pointer;
-            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-            border: 1px solid transparent;
+            transition: all 0.2s ease;
+            border: 1.5px solid transparent;
             user-select: none;
-            backdrop-filter: blur(8px);
             position: relative;
             overflow: hidden;
         }
 
         .summary-box:hover {
             transform: translateY(-2px);
-            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.4);
+            box-shadow: 0 5px 14px rgba(0, 0, 0, 0.14);
         }
 
         .summary-num {
@@ -333,55 +483,59 @@
 
         .summary-box.red {
             background: var(--color-red-bg);
-            color: #fca5a5;
-            border-color: rgba(239, 68, 68, 0.25);
+            color: var(--color-red-text);
+            border-color: rgba(219, 60, 44, 0.30);
         }
         .summary-box.red.active {
-            background: rgba(239, 68, 68, 0.25);
+            background: var(--color-red);
+            color: #ffffff;
             border-color: var(--color-red);
-            box-shadow: 0 0 15px var(--color-red-glow);
+            box-shadow: 0 6px 14px var(--color-red-glow);
         }
 
         .summary-box.yellow {
             background: var(--color-yellow-bg);
-            color: #fde68a;
-            border-color: rgba(245, 158, 11, 0.25);
+            color: var(--color-yellow-text);
+            border-color: rgba(234, 179, 8, 0.42);
         }
         .summary-box.yellow.active {
-            background: rgba(245, 158, 11, 0.25);
-            border-color: var(--color-yellow);
-            box-shadow: 0 0 15px var(--color-yellow-glow);
+            background: var(--color-yellow);
+            color: #111111;
+            border-color: var(--color-yellow-border);
+            box-shadow: 0 6px 14px var(--color-yellow-glow);
         }
 
         .summary-box.green {
             background: var(--color-green-bg);
-            color: #a7f3d0;
-            border-color: rgba(16, 185, 129, 0.25);
+            color: var(--color-green-text);
+            border-color: rgba(125, 217, 87, 0.50);
         }
         .summary-box.green.active {
-            background: rgba(16, 185, 129, 0.25);
-            border-color: var(--color-green);
-            box-shadow: 0 0 15px var(--color-green-glow);
+            background: var(--color-green);
+            color: #0f2e06;
+            border-color: #5bc236;
+            box-shadow: 0 6px 14px var(--color-green-glow);
         }
 
         .summary-box.total {
-            background: rgba(148, 163, 184, 0.08);
-            color: #cbd5e1;
-            border-color: rgba(148, 163, 184, 0.2);
+            background: var(--bg-subtle);
+            color: var(--text-muted);
+            border-color: var(--border-subtle);
         }
         .summary-box.total.active {
-            background: rgba(148, 163, 184, 0.2);
-            border-color: #ffffff;
-            box-shadow: 0 0 12px rgba(255, 255, 255, 0.2);
+            background: var(--summary-total-active-bg);
+            color: var(--summary-total-active-text);
+            border-color: var(--summary-total-active-bg);
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.16);
         }
 
         /* Search Filter Input Bar */
         .search-bar-wrap {
             padding: 10px 16px;
-            background: #090e18;
+            background: var(--surface-elevated);
             border-bottom: 1px solid var(--border-subtle);
             display: flex;
-            gap: 10px;
+            gap: 8px;
             align-items: center;
         }
 
@@ -403,111 +557,75 @@
 
         .search-input {
             width: 100%;
-            background: #0f172a;
-            border: 1px solid #334155;
-            border-radius: 6px;
-            padding: 7px 10px 7px 30px;
+            background: var(--bg-subtle);
+            border: 1px solid var(--border-subtle);
+            border-radius: 8px;
+            padding: 7px 10px 7px 31px;
             font-size: 0.78rem;
-            color: #ffffff;
+            color: var(--text-main);
             font-family: var(--font-sans);
             outline: none;
             transition: all 0.2s;
         }
 
         .search-input:focus {
+            background: var(--surface-input);
             border-color: var(--color-primary);
-            box-shadow: 0 0 10px rgba(56, 189, 248, 0.25);
+            box-shadow: 0 0 0 3px var(--color-primary-bg);
         }
 
         .search-input::placeholder { color: var(--text-dim); }
 
         .filter-badge {
-            font-size: 0.7rem;
-            color: var(--color-primary);
-            background: rgba(56, 189, 248, 0.12);
-            border: 1px solid rgba(56, 189, 248, 0.3);
-            padding: 4px 8px;
-            border-radius: 5px;
+            font-size: 0.68rem;
+            color: var(--color-primary-dark);
+            background: var(--color-primary-bg);
+            border: 1px solid rgba(153, 118, 255, 0.35);
+            padding: 5px 9px;
+            border-radius: 7px;
             white-space: nowrap;
-            font-weight: 600;
-        }
-
-        /* Quick Action Bar for Testing / Simulation */
-        .quick-actions-bar {
-            padding: 8px 16px;
-            background: rgba(15, 23, 42, 0.5);
-            border-bottom: 1px solid var(--border-subtle);
-            display: flex;
-            gap: 6px;
-            align-items: center;
-            overflow-x: auto;
-        }
-
-        .btn-quick-action {
-            background: rgba(30, 41, 59, 0.7);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            color: var(--text-muted);
-            font-size: 0.65rem;
             font-weight: 700;
-            padding: 3px 8px;
-            border-radius: 4px;
-            cursor: pointer;
-            white-space: nowrap;
-            transition: all 0.2s;
-        }
-
-        .btn-quick-action:hover {
-            background: rgba(56, 189, 248, 0.2);
-            color: #38bdf8;
-            border-color: rgba(56, 189, 248, 0.4);
         }
 
         /* Victim List & Cards */
         .victim-list {
             flex: 1;
             overflow-y: auto;
+            overflow-anchor: none;
             padding: 14px 16px;
             display: flex;
             flex-direction: column;
             gap: 12px;
+            background: var(--bg-base);
         }
 
         .card {
             background: var(--bg-card);
-            border-radius: 10px;
+            border-radius: 14px;
             padding: 14px 15px;
             cursor: pointer;
-            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
             border: 1px solid var(--border-subtle);
-            border-left: 5px solid #64748b;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+            border-left: 5px solid #a1a1aa;
+            box-shadow: var(--card-shadow);
             position: relative;
-            backdrop-filter: blur(12px);
         }
 
         .card:hover {
             transform: translateY(-2px);
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+            box-shadow: 0 10px 24px rgba(153, 118, 255, 0.16);
             background: var(--bg-card-hover);
             border-color: var(--border-highlight);
         }
 
-        .card.red {
-            border-left-color: var(--color-red);
-            background: linear-gradient(135deg, rgba(239, 68, 68, 0.08) 0%, rgba(15, 23, 42, 0.85) 100%);
-        }
-        .card.yellow {
-            border-left-color: var(--color-yellow);
-            background: linear-gradient(135deg, rgba(245, 158, 11, 0.06) 0%, rgba(15, 23, 42, 0.85) 100%);
-        }
-        .card.green {
-            border-left-color: var(--color-green);
-            background: linear-gradient(135deg, rgba(16, 185, 129, 0.05) 0%, rgba(15, 23, 42, 0.85) 100%);
-        }
+        .card.red { border-left-color: var(--color-red); }
+        .card.yellow { border-left-color: var(--color-yellow-border); }
+        .card.green { border-left-color: var(--color-green); }
 
         .card.is-hardware-card {
-            box-shadow: 0 0 15px rgba(56, 189, 248, 0.2), inset 0 0 15px rgba(56, 189, 248, 0.05);
-            border-top: 1px solid rgba(56, 189, 248, 0.3);
+            box-shadow: 0 4px 18px rgba(153, 118, 255, 0.18);
+            border-top: 1px solid rgba(153, 118, 255, 0.40);
+            border-right: 1px solid rgba(153, 118, 255, 0.28);
         }
 
         .card.flash {
@@ -515,8 +633,8 @@
         }
 
         @keyframes cardShockAlert {
-            0% { background: rgba(239, 68, 68, 0.7); transform: scale(1.02); }
-            50% { background: rgba(239, 68, 68, 0.2); }
+            0% { background: rgba(219, 60, 44, 0.28); transform: scale(1.015); }
+            50% { background: rgba(219, 60, 44, 0.12); }
             100% { background: var(--bg-card); transform: scale(1); }
         }
 
@@ -525,15 +643,17 @@
             justify-content: space-between;
             align-items: flex-start;
             margin-bottom: 8px;
+            gap: 8px;
         }
 
         .card-title {
             font-weight: 800;
-            font-size: 0.95rem;
-            color: #ffffff;
+            font-size: 0.94rem;
+            color: var(--text-main);
             display: flex;
             align-items: center;
             gap: 6px;
+            flex-wrap: wrap;
         }
 
         .card-subtitle {
@@ -541,18 +661,18 @@
             color: var(--text-muted);
             display: flex;
             align-items: center;
-            gap: 6px;
+            gap: 5px;
             flex-wrap: wrap;
             margin-top: 3px;
         }
 
         .hw-tag {
-            background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+            background: var(--hw-badge-bg);
             color: #ffffff;
-            font-size: 0.6rem;
+            font-size: 0.58rem;
             font-weight: 800;
-            padding: 1px 6px;
-            border-radius: 4px;
+            padding: 2px 6px;
+            border-radius: 5px;
             letter-spacing: 0.5px;
             display: inline-flex;
             align-items: center;
@@ -563,71 +683,72 @@
             content: '';
             width: 5px;
             height: 5px;
-            background: #38bdf8;
+            background: #00c8ff;
             border-radius: 50%;
-            box-shadow: 0 0 6px #38bdf8;
+            box-shadow: 0 0 6px #00c8ff;
         }
 
         .gps-tag {
-            font-size: 0.62rem;
+            font-size: 0.6rem;
             font-weight: 700;
-            padding: 1px 6px;
-            border-radius: 4px;
+            padding: 2px 6px;
+            border-radius: 5px;
         }
         .gps-fix {
-            background: rgba(16, 185, 129, 0.2);
-            color: #34d399;
-            border: 1px solid rgba(16, 185, 129, 0.4);
+            background: var(--color-green-bg);
+            color: var(--color-green-text);
+            border: 1px solid rgba(125, 217, 87, 0.55);
         }
         .gps-search {
-            background: rgba(148, 163, 184, 0.2);
-            color: #cbd5e1;
-            border: 1px solid rgba(148, 163, 184, 0.3);
+            background: var(--color-cyan-bg);
+            color: var(--color-cyan);
+            border: 1px solid rgba(0, 144, 183, 0.35);
         }
 
         .badge {
-            font-size: 0.65rem;
+            font-size: 0.63rem;
             font-weight: 800;
-            padding: 3px 8px;
+            padding: 3px 9px;
             border-radius: 9999px;
             text-transform: uppercase;
             letter-spacing: 0.5px;
+            white-space: nowrap;
         }
-        .badge.red { background: #ef4444; color: #ffffff; box-shadow: 0 0 10px rgba(239, 68, 68, 0.4); }
-        .badge.yellow { background: #f59e0b; color: #000000; }
-        .badge.green { background: #10b981; color: #ffffff; }
+        .badge.red { background: var(--color-red); color: #ffffff; }
+        .badge.yellow { background: var(--color-yellow); color: #111111; border: 1px solid rgba(133, 77, 14, 0.2); }
+        .badge.green { background: var(--color-green); color: #0f2e06; }
 
         .tag-evac {
-            font-size: 0.63rem;
+            font-size: 0.61rem;
             font-weight: 800;
             padding: 2px 6px;
-            border-radius: 4px;
+            border-radius: 5px;
             letter-spacing: 0.4px;
         }
-        .tag-dispatched { background: #d97706; color: #ffffff; }
-        .tag-evacuated { background: #059669; color: #ffffff; }
+        .tag-dispatched { background: #ffe600; color: #111111; }
+        .tag-evacuated { background: #16a34a; color: #ffffff; }
 
         .distance-info {
             font-size: 0.72rem;
-            color: var(--color-primary);
+            color: var(--color-cyan);
             display: flex;
             align-items: center;
             gap: 6px;
             margin-bottom: 8px;
-            font-weight: 600;
+            font-weight: 700;
             font-family: var(--font-mono);
         }
 
-        /* Vital Metrics High-Tech Grid */
+        /* Vital Metrics Clean Grid */
         .vital-grid {
             display: grid;
             grid-template-columns: repeat(4, 1fr);
             gap: 6px;
-            background: rgba(6, 10, 20, 0.85);
-            padding: 8px 6px;
-            border-radius: 8px;
+            background: var(--bg-subtle);
+            padding: 9px 6px;
+            border-radius: 10px;
             margin-bottom: 8px;
-            border: 1px solid rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-subtle);
             text-align: center;
         }
 
@@ -639,9 +760,9 @@
         }
 
         .vital-label {
-            font-size: 0.62rem;
+            font-size: 0.6rem;
             text-transform: uppercase;
-            letter-spacing: 0.6px;
+            letter-spacing: 0.5px;
             color: var(--text-dim);
             font-weight: 700;
         }
@@ -649,18 +770,19 @@
         .vital-val {
             font-family: var(--font-mono);
             font-weight: 800;
-            font-size: 0.84rem;
+            font-size: 0.82rem;
+            color: var(--text-main);
         }
 
-        .val-red { color: #f87171 !important; text-shadow: 0 0 8px rgba(248, 113, 113, 0.4); }
-        .val-yellow { color: #fbbf24 !important; }
-        .val-green { color: #34d399 !important; }
-        .val-gray { color: var(--text-dim) !important; font-size: 0.72rem; }
+        .val-red { color: var(--val-red) !important; }
+        .val-yellow { color: var(--val-yellow) !important; }
+        .val-green { color: var(--val-green) !important; }
+        .val-gray { color: var(--text-dim) !important; font-size: 0.7rem; }
 
         /* Cautions Box */
         .caution-box {
             padding: 8px 10px;
-            border-radius: 6px;
+            border-radius: 8px;
             font-size: 0.7rem;
             line-height: 1.4;
             display: flex;
@@ -671,36 +793,36 @@
         }
 
         .caution-box.red {
-            background: rgba(239, 68, 68, 0.12);
-            border-color: rgba(239, 68, 68, 0.35);
-            color: #fca5a5;
+            background: var(--color-red-bg);
+            border-color: rgba(219, 60, 44, 0.30);
+            color: var(--caution-red-text);
         }
         .caution-box.yellow {
-            background: rgba(245, 158, 11, 0.12);
-            border-color: rgba(245, 158, 11, 0.35);
-            color: #fde68a;
+            background: var(--color-yellow-bg);
+            border-color: rgba(234, 179, 8, 0.38);
+            color: var(--caution-yellow-text);
         }
         .caution-box.green {
-            background: rgba(16, 185, 129, 0.08);
-            border-color: rgba(16, 185, 129, 0.2);
-            color: #a7f3d0;
+            background: var(--color-green-bg);
+            border-color: rgba(125, 217, 87, 0.45);
+            color: var(--caution-green-text);
         }
 
         .card-actions {
-            margin-top: 8px;
+            margin-top: 9px;
             display: flex;
             justify-content: flex-end;
             gap: 6px;
         }
 
         .btn-card-detail {
-            background: rgba(30, 41, 59, 0.7);
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            color: var(--text-muted);
+            background: var(--bg-subtle);
+            border: 1px solid var(--border-strong);
+            color: var(--text-main);
             font-size: 0.7rem;
-            font-weight: 600;
-            padding: 4px 10px;
-            border-radius: 5px;
+            font-weight: 700;
+            padding: 5px 11px;
+            border-radius: 7px;
             cursor: pointer;
             transition: all 0.2s;
         }
@@ -709,15 +831,15 @@
             background: var(--color-primary);
             color: #ffffff;
             border-color: var(--color-primary);
-            box-shadow: 0 0 10px var(--color-primary-glow);
+            box-shadow: 0 4px 12px var(--color-primary-glow);
         }
 
         .live-ticker {
             padding: 10px 16px;
-            background: #060a14;
+            background: var(--surface-elevated);
             border-top: 1px solid var(--border-subtle);
-            font-size: 0.72rem;
-            color: var(--text-dim);
+            font-size: 0.71rem;
+            color: var(--text-muted);
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -729,7 +851,7 @@
             flex: 1;
             position: relative;
             height: 100vh;
-            background: #020617;
+            background: var(--map-bg);
         }
 
         #map { width: 100%; height: 100%; }
@@ -742,52 +864,51 @@
             transform: translateX(-50%);
             max-width: 80%;
             z-index: 1500;
-            background: linear-gradient(135deg, rgba(185, 28, 28, 0.95) 0%, rgba(220, 38, 38, 0.95) 100%);
+            background: linear-gradient(135deg, #b91c1c 0%, #db3c2c 100%);
             color: #ffffff;
             padding: 10px 18px;
             border-radius: 9999px;
-            box-shadow: 0 10px 30px rgba(220, 38, 38, 0.5), 0 0 0 1px rgba(254, 202, 202, 0.4);
+            box-shadow: 0 10px 28px rgba(219, 60, 44, 0.45), 0 0 0 2px rgba(255, 255, 255, 0.85);
             display: none;
             align-items: center;
             gap: 12px;
             font-size: 0.82rem;
             font-weight: 700;
-            backdrop-filter: blur(8px);
             animation: sirenBannerGlow 1.2s infinite alternate;
         }
 
         @keyframes sirenBannerGlow {
-            0% { box-shadow: 0 0 15px rgba(220, 38, 38, 0.5); }
-            100% { box-shadow: 0 0 35px rgba(220, 38, 38, 0.9); }
+            0% { box-shadow: 0 8px 20px rgba(219, 60, 44, 0.4), 0 0 0 2px rgba(255,255,255,0.8); }
+            100% { box-shadow: 0 12px 34px rgba(219, 60, 44, 0.75), 0 0 0 2px #ffffff; }
         }
 
         .floating-siren-banner.active { display: flex; }
 
         .badge-darurat {
             background: #ffffff;
-            color: #991b1b;
+            color: #b91c1c;
             font-size: 0.65rem;
             font-weight: 900;
-            padding: 3px 8px;
+            padding: 3px 9px;
             border-radius: 9999px;
             letter-spacing: 0.8px;
         }
 
         .btn-banner-focus {
             background: #ffffff;
-            color: #991b1b;
+            color: #b91c1c;
             border: none;
-            padding: 4px 12px;
+            padding: 5px 12px;
             border-radius: 9999px;
             font-weight: 800;
             font-size: 0.72rem;
             cursor: pointer;
             transition: all 0.2s;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
         }
 
         .btn-banner-focus:hover {
-            transform: scale(1.08);
+            transform: scale(1.06);
             background: #fef2f2;
         }
 
@@ -797,13 +918,13 @@
             top: 16px;
             right: 16px;
             z-index: 1500;
-            background: rgba(10, 15, 29, 0.85);
+            background: var(--map-switch-bg);
             border: 1px solid var(--border-subtle);
-            border-radius: 8px;
-            padding: 5px;
+            border-radius: 10px;
+            padding: 4px;
             display: flex;
             gap: 4px;
-            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.5);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
             backdrop-filter: blur(10px);
         }
 
@@ -811,23 +932,23 @@
             background: transparent;
             border: 1px solid transparent;
             color: var(--text-muted);
-            font-size: 0.7rem;
+            font-size: 0.71rem;
             font-weight: 700;
-            padding: 5px 10px;
-            border-radius: 6px;
+            padding: 6px 11px;
+            border-radius: 7px;
             cursor: pointer;
             transition: all 0.2s;
         }
 
         .btn-map-mode:hover {
-            color: #ffffff;
-            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-main);
+            background: var(--bg-subtle);
         }
 
         .btn-map-mode.active {
-            background: #0284c7;
+            background: var(--color-primary);
             color: #ffffff;
-            box-shadow: 0 0 10px rgba(2, 132, 199, 0.5);
+            box-shadow: 0 3px 10px var(--color-primary-glow);
         }
 
         /* Tactical Dark Map Tile Filter */
@@ -835,17 +956,85 @@
             filter: invert(100%) hue-rotate(195deg) brightness(85%) contrast(120%) saturate(30%);
         }
 
-        /* Pulse Shockwave Marker CSS */
-        .shockwave-marker {
-            position: relative;
+        /* Admin Pick-Posko Banner & Crosshair Mode */
+        #map.pick-posko-mode {
+            cursor: crosshair !important;
         }
+        .posko-pick-banner {
+            position: absolute;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1500;
+            background: #9976ff;
+            color: #ffffff;
+            padding: 10px 16px;
+            border-radius: 9999px;
+            box-shadow: 0 10px 28px rgba(124, 82, 255, 0.45), 0 0 0 2px rgba(255, 255, 255, 0.85);
+            display: none;
+            align-items: center;
+            gap: 12px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        .posko-pick-banner.active { display: flex; }
+        .btn-posko-cancel {
+            background: #ffffff;
+            color: #7c52ff;
+            border: none;
+            padding: 4px 11px;
+            border-radius: 999px;
+            font-size: 0.71rem;
+            font-weight: 800;
+            cursor: pointer;
+        }
+        .btn-posko-cancel:hover { background: #f3f0ff; }
+        .posko-popup-actions {
+            margin-top: 9px;
+            padding-top: 8px;
+            border-top: 1px solid var(--border-subtle);
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .btn-posko-opt {
+            width: 100%;
+            padding: 6px 9px;
+            border-radius: 7px;
+            border: 1px solid var(--border-strong);
+            background: var(--bg-subtle);
+            color: var(--text-main);
+            font-family: var(--font-sans);
+            font-size: 0.72rem;
+            font-weight: 700;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.15s ease;
+        }
+        .btn-posko-opt:hover {
+            border-color: var(--color-primary);
+            color: var(--color-primary-dark);
+        }
+        .btn-posko-opt.primary {
+            background: #9976ff;
+            border-color: #9976ff;
+            color: #ffffff;
+        }
+        .btn-posko-opt.primary:hover {
+            background: #7c52ff;
+            color: #ffffff;
+        }
+
+        /* Pulse Shockwave Marker CSS */
+        .shockwave-marker { position: relative; }
 
         .shockwave-core {
             width: 20px;
             height: 20px;
             border-radius: 50%;
-            border: 2px solid #ffffff;
-            box-shadow: 0 0 12px rgba(0,0,0,0.6);
+            border: 2.5px solid #ffffff;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
             position: relative;
             z-index: 2;
         }
@@ -870,18 +1059,18 @@
 
         /* Base Station Radar Animation */
         .radar-pulse-ring {
-            border: 2px dashed #0284c7;
+            border: 2px dashed var(--color-primary);
             border-radius: 50%;
             animation: radarRotate 12s linear infinite;
         }
         @keyframes radarRotate { 100% { transform: rotate(360deg); } }
 
-        /* Drawer detail pasien */
+        /* Drawer detail pasien (Dual Theme) */
         .drawer-overlay {
             position: fixed;
             inset: 0;
-            background: rgba(4, 7, 15, 0.7);
-            backdrop-filter: blur(6px);
+            background: rgba(9, 9, 14, 0.56);
+            backdrop-filter: blur(5px);
             display: none;
             justify-content: flex-end;
             z-index: 2100;
@@ -893,16 +1082,16 @@
         }
 
         .drawer-panel {
-            width: 440px;
-            max-width: 90vw;
-            background: #090f1d;
+            width: 445px;
+            max-width: 92vw;
+            background: var(--surface-elevated);
             height: 100%;
             border-left: 1px solid var(--border-subtle);
-            padding: 24px;
+            padding: 22px 24px;
             display: flex;
             flex-direction: column;
-            gap: 16px;
-            box-shadow: -15px 0 45px rgba(0, 0, 0, 0.75);
+            gap: 15px;
+            box-shadow: -12px 0 40px rgba(0, 0, 0, 0.35);
             overflow-y: auto;
             animation: slideLeft 0.25s cubic-bezier(0.16, 1, 0.3, 1);
         }
@@ -921,8 +1110,8 @@
         }
 
         .drawer-header h2 {
-            font-size: 1.15rem;
-            color: #ffffff;
+            font-size: 1.12rem;
+            color: var(--text-main);
             font-weight: 800;
             display: flex;
             align-items: center;
@@ -930,12 +1119,12 @@
         }
 
         .drawer-close {
-            background: rgba(255, 255, 255, 0.05);
+            background: var(--bg-subtle);
             border: 1px solid var(--border-subtle);
             color: var(--text-muted);
             width: 32px;
             height: 32px;
-            border-radius: 6px;
+            border-radius: 8px;
             font-size: 1.2rem;
             cursor: pointer;
             display: flex;
@@ -945,16 +1134,37 @@
         }
 
         .drawer-close:hover {
-            color: var(--color-red);
+            color: #ffffff;
             border-color: var(--color-red);
-            background: var(--color-red-bg);
+            background: var(--color-red);
         }
 
+        .drawer-section {
+            background: var(--bg-subtle);
+            border: 1px solid var(--border-subtle);
+            padding: 14px;
+            border-radius: 12px;
+        }
 
+        .drawer-section-title {
+            font-size: 0.7rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: var(--color-primary-dark);
+            margin-bottom: 9px;
+        }
+
+        .drawer-metric-box {
+            background: var(--surface-metric);
+            border: 1px solid var(--border-subtle);
+            padding: 9px 10px;
+            border-radius: 9px;
+        }
 
         .btn-evac {
             padding: 11px 14px;
-            border-radius: 7px;
+            border-radius: 9px;
             font-size: 0.8rem;
             font-weight: 700;
             cursor: pointer;
@@ -969,77 +1179,668 @@
         .btn-evac:hover { transform: translateY(-1px); }
 
         .btn-evac-dispatch {
-            background: #d97706;
-            color: #ffffff;
-            box-shadow: 0 4px 12px rgba(217, 119, 6, 0.35);
+            background: #ffe600;
+            color: #111111;
+            border-color: #eab308;
+            box-shadow: 0 4px 12px rgba(234, 179, 8, 0.25);
         }
-        .btn-evac-dispatch:hover { background: #b45309; }
+        .btn-evac-dispatch:hover { background: #facc15; }
 
         .btn-evac-done {
-            background: #059669;
+            background: #16a34a;
             color: #ffffff;
-            box-shadow: 0 4px 12px rgba(5, 150, 105, 0.35);
+            box-shadow: 0 4px 12px rgba(22, 163, 74, 0.25);
         }
-        .btn-evac-done:hover { background: #047857; }
+        .btn-evac-done:hover { background: #15803d; }
 
         .btn-evac-reset {
-            background: rgba(30, 41, 59, 0.8);
-            border-color: rgba(255, 255, 255, 0.1);
+            background: var(--bg-card);
+            border-color: var(--border-strong);
             color: var(--text-muted);
         }
-        .btn-evac-reset:hover { background: #334155; color: #ffffff; }
+        .btn-evac-reset:hover { background: var(--color-primary); color: #ffffff; border-color: var(--color-primary); }
 
         /* Notes Box */
         .notes-area {
             width: 100%;
-            background: #050914;
-            border: 1px solid #334155;
-            border-radius: 6px;
-            padding: 8px 10px;
-            color: #f8fafc;
+            background: var(--surface-input);
+            border: 1px solid var(--border-strong);
+            border-radius: 8px;
+            padding: 9px 11px;
+            color: var(--text-main);
             font-family: var(--font-sans);
-            font-size: 0.75rem;
+            font-size: 0.78rem;
             resize: vertical;
-            min-height: 55px;
+            min-height: 60px;
             outline: none;
         }
-        .notes-area:focus { border-color: var(--color-primary); }
+        .notes-area:focus {
+            border-color: var(--color-primary);
+            box-shadow: 0 0 0 3px var(--color-primary-bg);
+        }
 
-        /* Custom Leaflet Dark Popup */
+        /* Custom Leaflet Adaptive Popup */
         .leaflet-popup-content-wrapper {
-            background: rgba(10, 15, 29, 0.95) !important;
-            border: 1px solid rgba(56, 189, 248, 0.3) !important;
-            border-radius: 10px !important;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7) !important;
-            backdrop-filter: blur(10px) !important;
-            color: #ffffff !important;
+            background: var(--surface-elevated) !important;
+            border: 1px solid var(--border-strong) !important;
+            border-radius: 14px !important;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28) !important;
+            color: var(--text-main) !important;
             padding: 0 !important;
         }
 
         .leaflet-popup-content {
             margin: 12px 14px !important;
-            line-height: 1.4 !important;
+            line-height: 1.45 !important;
         }
 
         .leaflet-popup-tip {
-            background: rgba(10, 15, 29, 0.95) !important;
-            border: 1px solid rgba(56, 189, 248, 0.3) !important;
+            background: var(--surface-elevated) !important;
+            border: 1px solid var(--border-strong) !important;
+        }
+
+        /* =====================================================================
+           WELCOME PAGE OVERLAY (LIGHT & DARK MODE — VITALINK PRESENTATION)
+           ===================================================================== */
+        .welcome-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: var(--welcome-bg);
+            backdrop-filter: blur(16px);
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            padding: 14px 18px;
+            overflow-y: auto;
+            transition: opacity 0.28s ease, visibility 0.28s ease;
+        }
+        .welcome-overlay.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+        .welcome-shell {
+            width: 100%;
+            max-width: 940px;
+            margin: auto;
+            background: var(--surface-elevated);
+            border: 1px solid var(--border-subtle);
+            border-radius: 22px;
+            padding: 18px 24px 16px;
+            box-shadow: var(--shell-shadow);
+            position: relative;
+        }
+        .welcome-topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 12px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border-subtle);
+            flex-wrap: wrap;
+        }
+        .welcome-topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .welcome-logo-card {
+            background: #ffffff;
+            border: 1px solid #e4e4e7;
+            border-radius: 10px;
+            padding: 5px 10px;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.07);
+            display: inline-flex;
+            align-items: center;
+        }
+        .welcome-logo-card img {
+            height: 30px;
+            width: auto;
+            display: block;
+            object-fit: contain;
+        }
+        .welcome-kicker {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            font-family: var(--font-mono);
+            font-size: 0.68rem;
+            font-weight: 800;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+            color: var(--color-primary-dark);
+            background: var(--color-primary-bg);
+            border: 1px solid rgba(153, 118, 255, 0.35);
+            padding: 5px 11px;
+            border-radius: 999px;
+        }
+        .welcome-hero-split {
+            display: grid;
+            grid-template-columns: 1.38fr 0.82fr;
+            gap: 18px;
+            align-items: center;
+            margin-bottom: 14px;
+        }
+        .welcome-hero-copy {
+            text-align: left;
+        }
+        .welcome-eyebrow {
+            font-size: 0.68rem;
+            font-weight: 800;
+            letter-spacing: 1.3px;
+            text-transform: uppercase;
+            color: var(--text-dim);
+            margin-bottom: 5px;
+        }
+        .welcome-brand-logo {
+            margin-bottom: 7px;
+        }
+        .welcome-brand-logo img {
+            height: 44px;
+            width: auto;
+            max-width: 100%;
+            object-fit: contain;
+            object-position: left center;
+        }
+        .welcome-tagline {
+            font-size: 0.96rem;
+            font-weight: 700;
+            color: var(--heading-ink);
+            margin-bottom: 5px;
+        }
+        .welcome-subtitle {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            line-height: 1.48;
+            margin-bottom: 10px;
+        }
+        /* Slide 3 Three-Pillar Architecture Flow Strip */
+        .arch-strip {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            flex-wrap: wrap;
+        }
+        .arch-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--bg-subtle);
+            border: 1px solid var(--border-subtle);
+            border-radius: 9px;
+            padding: 5px 9px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+        .arch-dot {
+            width: 19px;
+            height: 19px;
+            border-radius: 6px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+            color: #ffffff;
+        }
+        .arch-dot.red { background: #db3c2c; }
+        .arch-dot.cyan { background: #0090b7; }
+        .arch-dot.dark { background: #111111; border: 1px solid rgba(255,255,255,0.2); }
+        .arch-arrow {
+            color: #9976ff;
+            font-weight: 900;
+            font-size: 0.8rem;
+        }
+        /* 3D Bracelet Visual Showcase from Slide 1 & 3 */
+        .welcome-hero-visual {
+            background: var(--bg-subtle);
+            border: 1px solid var(--border-subtle);
+            border-radius: 16px;
+            padding: 10px 12px 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+        .welcome-hero-visual::before {
+            content: '';
+            position: absolute;
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(153, 118, 255, 0.26) 0%, transparent 70%);
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+        }
+        .welcome-hero-visual img {
+            width: 100%;
+            max-width: 162px;
+            height: auto;
+            object-fit: contain;
+            position: relative;
+            z-index: 1;
+            filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.20));
+            transition: transform 0.35s ease;
+        }
+        .welcome-hero-visual:hover img {
+            transform: translateY(-3px) scale(1.03);
+        }
+        .hero-spec-tag {
+            margin-top: 5px;
+            font-family: var(--font-mono);
+            font-size: 0.61rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            background: var(--surface-elevated);
+            border: 1px solid var(--border-subtle);
+            padding: 2px 8px;
+            border-radius: 999px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .welcome-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 14px;
+        }
+        .role-card {
+            background: var(--bg-subtle);
+            border: 1.5px solid var(--border-subtle);
+            border-radius: 15px;
+            padding: 14px 16px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 10px;
+            transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+        }
+        .role-card:hover {
+            transform: translateY(-2px);
+            background: var(--bg-card-hover);
+        }
+        .role-card.guest {
+            border-color: rgba(0, 144, 183, 0.32);
+        }
+        .role-card.guest:hover {
+            border-color: var(--color-cyan);
+            box-shadow: 0 10px 26px rgba(0, 144, 183, 0.16);
+        }
+        .role-card.admin {
+            border-color: rgba(153, 118, 255, 0.38);
+        }
+        .role-card.admin:hover {
+            border-color: #9976ff;
+            box-shadow: 0 10px 26px rgba(153, 118, 255, 0.20);
+        }
+        .role-card-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+        .role-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 11px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+        }
+        .role-card.guest .role-icon {
+            background: var(--color-cyan-bg);
+            border: 1px solid rgba(0, 144, 183, 0.30);
+        }
+        .role-card.admin .role-icon {
+            background: var(--color-primary-bg);
+            border: 1px solid rgba(153, 118, 255, 0.38);
+        }
+        .role-pill {
+            font-family: var(--font-mono);
+            font-size: 0.64rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            padding: 4px 9px;
+            border-radius: 999px;
+        }
+        .role-card.guest .role-pill {
+            background: var(--color-cyan-bg);
+            color: var(--color-cyan);
+        }
+        .role-card.admin .role-pill {
+            background: var(--color-primary-bg);
+            color: var(--color-primary-dark);
+        }
+        .role-card h3 {
+            font-size: 1.08rem;
+            font-weight: 800;
+            color: var(--heading-ink);
+            margin-bottom: 5px;
+        }
+        .role-card p {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            line-height: 1.45;
+            margin-bottom: 10px;
+        }
+        .role-features {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            font-size: 0.76rem;
+            color: var(--text-main);
+        }
+        .role-features li {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+        .btn-welcome {
+            width: 100%;
+            padding: 11px 16px;
+            border: none;
+            border-radius: 10px;
+            font-family: var(--font-sans);
+            font-size: 0.84rem;
+            font-weight: 800;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .btn-welcome-guest {
+            background: #0090b7;
+            color: #ffffff;
+            box-shadow: 0 6px 18px rgba(0, 144, 183, 0.26);
+        }
+        .btn-welcome-guest:hover {
+            background: #007799;
+            transform: translateY(-1px);
+        }
+        .btn-welcome-admin {
+            background: #9976ff;
+            color: #ffffff;
+            box-shadow: 0 6px 18px rgba(153, 118, 255, 0.34);
+        }
+        .btn-welcome-admin:hover {
+            background: #7c52ff;
+            transform: translateY(-1px);
+        }
+        .admin-input-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+        .admin-pass-input {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 9px;
+            border: 1.5px solid var(--border-strong);
+            background: var(--surface-input);
+            color: var(--text-main);
+            font-family: var(--font-mono);
+            font-size: 0.83rem;
+            outline: none;
+        }
+        .admin-pass-input:focus {
+            border-color: #9976ff;
+            box-shadow: 0 0 0 3px var(--color-primary-bg);
+        }
+        .admin-auth-error {
+            font-size: 0.73rem;
+            color: var(--val-red);
+            min-height: 16px;
+            font-weight: 700;
+        }
+        .welcome-footer {
+            margin-top: 16px;
+            padding-top: 12px;
+            border-top: 1px solid var(--border-subtle);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-size: 0.7rem;
+            color: var(--text-dim);
+            font-family: var(--font-mono);
+        }
+
+        /* Role Bar in Sidebar Header */
+        .role-status-bar {
+            margin-top: 10px;
+            padding: 7px 10px;
+            border-radius: 9px;
+            background: var(--bg-subtle);
+            border: 1px solid var(--border-subtle);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 0.71rem;
+        }
+        .role-badge-live {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 800;
+            font-family: var(--font-mono);
+            letter-spacing: 0.3px;
+        }
+        .role-badge-live.guest { color: var(--color-cyan); }
+        .role-badge-live.admin { color: var(--color-primary-dark); }
+        .role-bar-btns {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn-role-mini {
+            padding: 4px 9px;
+            border-radius: 7px;
+            border: 1px solid var(--border-strong);
+            background: var(--bg-card);
+            color: var(--text-main);
+            font-size: 0.67rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .btn-role-mini:hover {
+            background: var(--color-cyan);
+            color: #ffffff;
+            border-color: var(--color-cyan);
+        }
+        .btn-role-mini.purple {
+            border-color: rgba(153, 118, 255, 0.5);
+            color: var(--color-primary-dark);
+            background: var(--color-primary-bg);
+        }
+        .btn-role-mini.purple:hover {
+            background: #9976ff;
+            color: #ffffff;
+            border-color: #9976ff;
+        }
+
+        /* Live Node & LoRa Badges */
+        .node-link-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-family: var(--font-mono);
+            font-size: 0.6rem;
+            font-weight: 800;
+            padding: 2px 6px;
+            border-radius: 5px;
+            margin-left: 2px;
+        }
+        .node-link-live { background: var(--color-green-bg); color: var(--color-green-text); border: 1px solid rgba(125, 217, 87, 0.65); }
+        .node-link-delay { background: var(--color-yellow-bg); color: var(--color-yellow-text); border: 1px solid rgba(234, 179, 8, 0.5); }
+        .node-link-offline { background: var(--offline-chip-bg); color: var(--offline-chip-text); border: 1px solid var(--offline-chip-border); }
+
+        .guest-readonly-notice {
+            background: var(--color-cyan-bg);
+            border: 1px dashed rgba(0, 144, 183, 0.45);
+            border-radius: 12px;
+            padding: 12px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            font-size: 0.76rem;
+            color: var(--text-main);
+        }
+
+        @media (max-width: 820px) {
+            .welcome-hero-split { grid-template-columns: 1fr; }
+            .welcome-hero-visual img { max-width: 160px; }
+            .welcome-brand-logo img { height: 42px; }
+            .welcome-grid { grid-template-columns: 1fr; }
+            .welcome-shell { padding: 20px 18px; }
         }
     </style>
 </head>
 <body>
+
+    <!-- WELCOME PAGE OVERLAY (Guest Mode vs Admin Mode — Styled after VITA-Link Presentation) -->
+    <div id="welcome-overlay" class="welcome-overlay">
+        <div class="welcome-shell">
+            <!-- Slide 1 Top Bar: Official Logo DTE FTUI + Kelompok 16 Badge + Theme Toggle -->
+            <div class="welcome-topbar">
+                <div class="welcome-logo-card">
+                    <img src="/static/logo_dte.png" alt="Departemen Teknik Elektro FTUI">
+                </div>
+                <div class="welcome-topbar-right">
+                    <div class="welcome-kicker">KELOMPOK 16 • DESAIN PROYEK FTUI 2026</div>
+                    <button type="button" class="btn-theme-toggle" onclick="toggleTheme()" title="Ganti Light / Dark Mode">
+                        <span class="theme-toggle-label">Dark Mode</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Slide 1 + Slide 3 Split Hero -->
+            <div class="welcome-hero-split">
+                <div class="welcome-hero-copy">
+                    <div class="welcome-eyebrow">SMART MONITORING BRACELET SYSTEM</div>
+                    <div class="welcome-brand-logo">
+                        <img src="/static/vitalink-logo.png" alt="VITA-Link" class="logo-vitalink-light">
+                        <img src="/static/vitalink-logo-dark.png" alt="VITA-Link" class="logo-vitalink-dark">
+                    </div>
+                    <div class="welcome-tagline">Real-Time Disaster Triage &amp; Tactical Web GIS</div>
+                    <p class="welcome-subtitle">
+                        Gelang pemantau medis darurat berbasis <b>LoRa 915 MHz Off-Grid</b> untuk pemantauan SpO2, detak jantung, suhu tubuh, dan deteksi jatuh (<i>Man-Down</i>) korban bencana alam secara langsung.
+                    </p>
+                    <!-- Slide 3: 3-Pillar Architecture Flow -->
+                    <div class="arch-strip">
+                        <div class="arch-chip">
+                            <span class="arch-dot red"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span>
+                            <span>Sensing &amp; Edge</span>
+                        </div>
+                        <span class="arch-arrow">▶</span>
+                        <div class="arch-chip">
+                            <span class="arch-dot cyan"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg></span>
+                            <span>LoRa 915 MHz Off-Grid</span>
+                        </div>
+                        <span class="arch-arrow">▶</span>
+                        <div class="arch-chip">
+                            <span class="arch-dot dark"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg></span>
+                            <span>Tactical Web GIS</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3D Bracelet Render from Slide 1 & Slide 3 -->
+                <div class="welcome-hero-visual">
+                    <img src="/static/hero_bracelet_3d.png" alt="VITA-Link 3D Smart Bracelet">
+                    <span class="hero-spec-tag">ESP32 • SX1276 915 MHz • Auto-Triage</span>
+                </div>
+            </div>
+
+            <div class="welcome-grid">
+                <!-- Card 1: Guest Mode -->
+                <div class="role-card guest">
+                    <div>
+                        <div class="role-card-top">
+                            <div class="role-icon" style="color:var(--color-cyan);">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                            </div>
+                            <span class="role-pill">Dosen &amp; Pengunjung Pameran</span>
+                        </div>
+                        <h3>Guest Mode</h3>
+                        <p>Akses cepat tanpa password bagi mahasiswa, dosen penguji, dan pengunjung pameran untuk memantau sistem secara langsung.</p>
+                        <ul class="role-features">
+                            <li><span style="color:var(--color-cyan); font-weight:900;">•</span> Pantau peta GIS &amp; lokasi gelang korban <i>real-time</i></li>
+                            <li><span style="color:var(--color-cyan); font-weight:900;">•</span> Lihat SpO2, BPM, suhu tubuh &amp; sinyal RF LoRa</li>
+                            <li><span style="color:var(--color-cyan); font-weight:900;">•</span> Akses halaman Analitik &amp; grafik riwayat vital</li>
+                            <li><span style="color:var(--text-dim); font-weight:900;">•</span> Mode <i>Read-Only</i> (aman dari perubahan tak sengaja)</li>
+                        </ul>
+                    </div>
+                    <button class="btn-welcome btn-welcome-guest" onclick="enterGuestMode()">
+                        Masuk sebagai Guest (Tanpa Password)
+                    </button>
+                </div>
+
+                <!-- Card 2: Admin Mode -->
+                <div class="role-card admin">
+                    <div>
+                        <div class="role-card-top">
+                            <div class="role-icon" style="color:var(--color-primary-dark);">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                            </div>
+                            <span class="role-pill">Khusus Tim Kelompok 16</span>
+                        </div>
+                        <h3>Admin Mode</h3>
+                        <p>Akses kontrol penuh operator posko SAR untuk mengelola operasi evakuasi dan catatan medis lapangan.</p>
+                        <ul class="role-features">
+                            <li><span style="color:var(--color-primary); font-weight:900;">•</span> Ubah status evakuasi (Dispatched / Evacuated / Reset)</li>
+                            <li><span style="color:var(--color-primary); font-weight:900;">•</span> Edit &amp; simpan catatan medis lapangan korban</li>
+                            <li><span style="color:var(--color-primary); font-weight:900;">•</span> Sinkronisasi status operasi ke halaman Analitik</li>
+                        </ul>
+                    </div>
+                    <form class="admin-input-wrap" onsubmit="handleAdminLogin(event)">
+                        <input
+                            type="password"
+                            id="admin-password-input"
+                            class="admin-pass-input"
+                            placeholder="Masukkan password Admin Kelompok 16..."
+                            autocomplete="current-password"
+                            required
+                        />
+                        <div id="admin-auth-error" class="admin-auth-error"></div>
+                        <button type="submit" id="btn-admin-submit" class="btn-welcome btn-welcome-admin">
+                            Verifikasi &amp; Masuk Admin
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="welcome-footer">
+                <span>Departemen Teknik Elektro — Fakultas Teknik Universitas Indonesia</span>
+                <span>LoRa 915 MHz Off-Grid • Latency 56,6 ms • FastAPI WebSocket GIS</span>
+            </div>
+        </div>
+    </div>
 
     <!-- Sidebar Operasi Posko -->
     <div id="sidebar">
         <div class="sidebar-header">
             <div class="brand-container">
                 <div class="brand-title">
-                    <div class="brand-icon">
-                        <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>
+                    <div class="brand-logo-pill" title="Departemen Teknik Elektro FTUI">
+                        <img src="/static/logo_dte.png" alt="DTE FTUI">
                     </div>
-                    <div class="brand-text">
-                        <h1>VITA-Link GIS</h1>
-                        <span>Tactical Triage Ops • Kelompok 16</span>
+                    <div class="brand-vitalink-wrap">
+                        <img src="/static/vitalink-logo.png" alt="VITA-Link" class="logo-vitalink-light">
+                        <img src="/static/vitalink-logo-dark.png" alt="VITA-Link" class="logo-vitalink-dark">
+                        <span class="brand-sub">Tactical Triage GIS • Kelompok 16</span>
                     </div>
                 </div>
                 <span id="conn-status" class="connection-badge conn-offline">Offline</span>
@@ -1051,16 +1852,14 @@
                     <div id="live-clock">--:--:--</div>
                 </div>
                 <div class="header-actions">
-                    <button id="btn-audio-toggle" class="btn-ctrl active" onclick="toggleAudioAlarm()" title="Nyalakan / Matikan Sirine Audio">
-                        <div class="sound-wave" id="sound-indicator">
-                            <div class="sound-bar"></div>
-                            <div class="sound-bar"></div>
-                            <div class="sound-bar"></div>
-                        </div>
-                        <span id="audio-text">Sirine ON</span>
+                    <button type="button" class="btn-theme-toggle" onclick="toggleTheme()" title="Ganti Light / Dark Mode">
+                        <span class="theme-toggle-label">Dark</span>
+                    </button>
+                    <button id="btn-move-posko" class="btn-ctrl" style="display:none;" onclick="startPickPoskoMode()" title="Pindahkan lokasi Posko di peta (Khusus Admin)">
+                        Pindah Posko
                     </button>
                     <button class="btn-ctrl" onclick="focusBaseStation()" title="Fokus ke Posko Induk">
-                        ⛺ Posko
+                        Posko
                     </button>
                 </div>
             </div>
@@ -1068,11 +1867,20 @@
             <!-- Page Switcher Tabs -->
             <div style="margin-top:10px; display:flex; gap:6px;">
                 <a href="/" class="btn-ctrl active" style="flex:1; text-align:center; justify-content:center; text-decoration:none; padding:6px; font-weight:800;">
-                    🗺️ Peta Operasi Taktikal
+                    Peta Operasi Taktikal
                 </a>
                 <a href="/analytics" class="btn-ctrl" style="flex:1; text-align:center; justify-content:center; text-decoration:none; padding:6px; font-weight:800;">
-                    📊 Analitik & Audit Medis
+                    Analitik &amp; Audit Medis
                 </a>
+            </div>
+
+            <!-- Role Status Bar (Guest vs Admin) -->
+            <div class="role-status-bar">
+                <span id="role-badge-text" class="role-badge-live guest">GUEST MODE (Read-Only)</span>
+                <div class="role-bar-btns">
+                    <button id="btn-reset-sim" class="btn-role-mini" style="display:none;" onclick="resetSimulationData()" title="Reset Data Operasi">Reset</button>
+                    <button id="btn-switch-role" class="btn-role-mini purple" onclick="openWelcomeModal(true)">Masuk Admin</button>
+                </div>
             </div>
         </div>
 
@@ -1112,14 +1920,6 @@
             <span class="filter-badge" id="filter-status-text">Semua Korban</span>
         </div>
 
-        <!-- Quick Action Bar -->
-        <div class="quick-actions-bar">
-            <button class="btn-quick-action" onclick="quickSimulate('fall')">⚡ Tes Man-Down</button>
-            <button class="btn-quick-action" onclick="quickSimulate('hypoxia')">🫀 Tes SpO2 Kritis</button>
-            <button class="btn-quick-action" onclick="quickSimulate('fever')">🌡️ Tes Demam</button>
-            <button class="btn-quick-action" onclick="quickSimulate('normal')">🔄 Normal</button>
-        </div>
-
         <!-- Daftar Korban -->
         <div class="victim-list" id="victim-list"></div>
 
@@ -1141,9 +1941,15 @@
 
         <!-- Map Layer Switcher -->
         <div class="map-layer-switch">
-            <button class="btn-map-mode active" id="btn-tile-dark" onclick="setMapTile('dark')">Tactical Dark</button>
-            <button class="btn-map-mode" id="btn-tile-osm" onclick="setMapTile('osm')">Street</button>
+            <button class="btn-map-mode active" id="btn-tile-osm" onclick="setMapTile('osm')">Street</button>
+            <button class="btn-map-mode" id="btn-tile-dark" onclick="setMapTile('dark')">Tactical Dark</button>
             <button class="btn-map-mode" id="btn-tile-sat" onclick="setMapTile('satellite')">Satellite</button>
+        </div>
+
+        <!-- Admin Mode Pick Posko Banner -->
+        <div id="posko-pick-banner" class="posko-pick-banner">
+            <span>MODE PINDAH POSKO — Klik titik mana saja di peta untuk memindahkan Posko</span>
+            <button type="button" class="btn-posko-cancel" onclick="cancelPickPoskoMode()">Batal</button>
         </div>
 
         <div id="map"></div>
@@ -1153,9 +1959,7 @@
     <div id="drawer-modal" class="drawer-overlay" onclick="if(event.target === this) closeDrawer()">
         <div class="drawer-panel">
             <div class="drawer-header">
-                <h2>
-                    <span style="color: var(--color-primary);">📋</span> Detail Korban & Aksi SAR
-                </h2>
+                <h2>Detail Korban &amp; Aksi SAR</h2>
                 <button class="drawer-close" onclick="closeDrawer()">&times;</button>
             </div>
             <div id="drawer-content" style="display: flex; flex-direction: column; gap: 14px;">
@@ -1164,6 +1968,8 @@
         </div>
     </div>
 
+    <!-- Backend Endpoint Config (Vercel / Render / Localhost) -->
+    <script src="/static/config.js"></script>
     <!-- Leaflet JS -->
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script>
@@ -1179,12 +1985,14 @@
         setInterval(updateClock, 1000);
         updateClock();
 
-        // Peta & base station
-        const BASE_STATION = {
-            name: "Posko Induk SAR VITA-Link (Gateway LoRa)",
-            lat: -6.3620,
-            lng: 106.8270
+        // Peta & base station (Default: Klinik Satelit UI — dapat dipindahkan oleh Admin)
+        const DEFAULT_BASE_STATION = {
+            name: "Posko Induk SAR — Klinik Satelit UI",
+            lat: -6.3611270,
+            lng: 106.8226075
         };
+        const BASE_STATION = { ...DEFAULT_BASE_STATION };
+        let isPickingPosko = false;
 
         const map = L.map('map', {
             zoomControl: true
@@ -1207,10 +2015,14 @@
             })
         };
 
-        let currentTile = 'dark';
-        tileLayers.dark.addTo(map);
+        let currentTile = (document.documentElement.getAttribute('data-theme') === 'dark') ? 'dark' : 'osm';
+        tileLayers[currentTile].addTo(map);
+        document.getElementById('btn-tile-dark').classList.toggle('active', currentTile === 'dark');
+        document.getElementById('btn-tile-osm').classList.toggle('active', currentTile === 'osm');
+        document.getElementById('btn-tile-sat').classList.toggle('active', currentTile === 'satellite');
 
         function setMapTile(type) {
+            if (currentTile === type) return;
             map.removeLayer(tileLayers[currentTile]);
             tileLayers[type].addTo(map);
             currentTile = type;
@@ -1220,108 +2032,240 @@
             document.getElementById('btn-tile-sat').classList.toggle('active', type === 'satellite');
         }
 
-        // Marker Posko Induk SAR
+        // Light / Dark Theme Manager (Welcome Page + Dashboard + Map sync)
+        function applyThemeUI(theme, syncMap = false) {
+            if (theme === 'dark') {
+                document.documentElement.setAttribute('data-theme', 'dark');
+            } else {
+                document.documentElement.removeAttribute('data-theme');
+            }
+            document.querySelectorAll('.theme-toggle-label').forEach((el, idx) => {
+                if (idx === 0) {
+                    el.innerText = theme === 'dark' ? 'Light Mode' : 'Dark Mode';
+                } else {
+                    el.innerText = theme === 'dark' ? 'Light' : 'Dark';
+                }
+            });
+            if (syncMap) {
+                if (theme === 'dark' && currentTile === 'osm') setMapTile('dark');
+                if (theme === 'light' && currentTile === 'dark') setMapTile('osm');
+            }
+            if (syncMap && Array.isArray(victims) && victims.length > 0 && typeof renderDashboard === 'function') {
+                renderDashboard();
+            }
+        }
+
+        function toggleTheme() {
+            const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+            const nextTheme = isDark ? 'light' : 'dark';
+            localStorage.setItem('vitalink_theme', nextTheme);
+            applyThemeUI(nextTheme, true);
+        }
+
+        // Marker Posko Induk SAR — Klinik Satelit UI (Brand Violet #9976ff + Medical Cross SVG)
         const baseIcon = L.divIcon({
             html: `
-                <div style="background:linear-gradient(135deg,#0284c7,#0369a1); border:2px solid #ffffff; width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:1.15rem; box-shadow:0 0 20px rgba(2,132,199,0.9);">
-                    ⛺
+                <div style="background:linear-gradient(135deg,#9976ff,#7c52ff); border:2.5px solid #ffffff; width:38px; height:38px; border-radius:50%; display:flex; align-items:center; justify-content:center; box-shadow:0 6px 18px rgba(153,118,255,0.55);">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                 </div>
             `,
             className: 'base-station-marker',
-            iconSize: [36, 36],
-            iconAnchor: [18, 18]
+            iconSize: [38, 38],
+            iconAnchor: [19, 19]
         });
 
-        const baseMarker = L.marker([BASE_STATION.lat, BASE_STATION.lng], { icon: baseIcon }).addTo(map);
-        baseMarker.bindPopup(`
-            <div style="font-size:0.85rem; color:#f8fafc; font-family:var(--font-sans); padding:4px;">
-                <div style="font-size:0.95rem; font-weight:800; color:#38bdf8; margin-bottom:4px;">⛺ ${BASE_STATION.name}</div>
-                <div style="font-size:0.75rem; color:#cbd5e1; margin-bottom:6px;">Pusat Komando & Gateway Receiver LoRa 915 MHz</div>
-                <div style="font-size:0.72rem; color:#94a3b8; font-family:var(--font-mono);">Koordinat: ${BASE_STATION.lat}, ${BASE_STATION.lng}</div>
-            </div>
-        `);
+        const baseMarker = L.marker([BASE_STATION.lat, BASE_STATION.lng], { icon: baseIcon, draggable: false }).addTo(map);
 
-        // Radius LoRa Coverage (Zona 250m, 500m, 1000m)
+        // Radius LoRa Coverage (Zona 500m & 1000m — Brand Violet & Network Cyan)
         const loraRadius1000 = L.circle([BASE_STATION.lat, BASE_STATION.lng], {
             radius: 1000,
-            color: '#38bdf8',
-            weight: 1.2,
+            color: '#9976ff',
+            weight: 1.5,
             dashArray: '6, 6',
-            fillColor: '#0284c7',
-            fillOpacity: 0.03
+            fillColor: '#9976ff',
+            fillOpacity: 0.05
         }).addTo(map);
 
         const loraRadius500 = L.circle([BASE_STATION.lat, BASE_STATION.lng], {
             radius: 500,
-            color: '#0284c7',
-            weight: 1,
+            color: '#0090b7',
+            weight: 1.2,
             dashArray: '4, 4',
-            fillOpacity: 0.02
+            fillColor: '#00c8ff',
+            fillOpacity: 0.04
         }).addTo(map);
 
+        function buildBasePopupHtml() {
+            const adminActive = (typeof isAdminMode === 'function') && isAdminMode();
+            const adminControls = adminActive
+                ? `
+                    <div class="posko-popup-actions">
+                        <div style="font-size:0.67rem; color:var(--text-dim); margin-bottom:2px;">Admin: Geser pin langsung di peta atau pilih:</div>
+                        <button type="button" class="btn-posko-opt primary" onclick="startPickPoskoMode()">Pilih Titik Baru di Peta</button>
+                        <button type="button" class="btn-posko-opt" onclick="setPoskoFromLaptopGPS()">Gunakan Lokasi Laptop</button>
+                        <button type="button" class="btn-posko-opt" onclick="resetPoskoDefault()">Reset ke Klinik Satelit UI</button>
+                    </div>
+                `
+                : '';
+
+            return `
+                <div style="font-size:0.84rem; color:var(--text-main); font-family:var(--font-sans); padding:4px; min-width:225px;">
+                    <div style="font-size:0.94rem; font-weight:800; color:var(--color-primary-dark); margin-bottom:4px;">${BASE_STATION.name}</div>
+                    <div style="font-size:0.74rem; color:var(--text-muted); margin-bottom:5px;">Pusat Komando &amp; Gateway Receiver LoRa 915 MHz</div>
+                    <div style="font-size:0.71rem; color:var(--text-dim); font-family:var(--font-mono);">Koordinat: ${Number(BASE_STATION.lat).toFixed(6)}, ${Number(BASE_STATION.lng).toFixed(6)}</div>
+                    ${adminControls}
+                </div>
+            `;
+        }
+
+        function applyBaseStationPosition(bs, flyTo = false) {
+            if (!bs || typeof bs.lat !== 'number' || typeof bs.lng !== 'number') return;
+            BASE_STATION.lat = bs.lat;
+            BASE_STATION.lng = bs.lng;
+            if (bs.name) BASE_STATION.name = bs.name;
+
+            baseMarker.setLatLng([BASE_STATION.lat, BASE_STATION.lng]);
+            loraRadius1000.setLatLng([BASE_STATION.lat, BASE_STATION.lng]);
+            loraRadius500.setLatLng([BASE_STATION.lat, BASE_STATION.lng]);
+            baseMarker.bindPopup(buildBasePopupHtml());
+
+            if (flyTo) {
+                map.flyTo([BASE_STATION.lat, BASE_STATION.lng], 17, { duration: 0.7 });
+            }
+            if (Array.isArray(victims) && victims.length > 0 && typeof renderDashboard === 'function') {
+                renderDashboard();
+            }
+        }
+
+        function syncBaseStationRoleControls() {
+            const adminActive = isAdminMode();
+            if (baseMarker.dragging) {
+                if (adminActive) baseMarker.dragging.enable();
+                else baseMarker.dragging.disable();
+            }
+            if (!adminActive) cancelPickPoskoMode();
+            baseMarker.bindPopup(buildBasePopupHtml());
+        }
+
+        function startPickPoskoMode() {
+            if (!isAdminMode()) {
+                openWelcomeModal(true);
+                return;
+            }
+            baseMarker.closePopup();
+            const mapEl = document.getElementById('map');
+            const banner = document.getElementById('posko-pick-banner');
+            if (mapEl) mapEl.classList.add('pick-posko-mode');
+            if (banner) banner.classList.add('active');
+            // Tunda 60ms agar klik pada tombol tidak ikut terbaca sebagai klik peta
+            setTimeout(() => { isPickingPosko = true; }, 60);
+        }
+
+        function cancelPickPoskoMode() {
+            isPickingPosko = false;
+            const mapEl = document.getElementById('map');
+            const banner = document.getElementById('posko-pick-banner');
+            if (mapEl) mapEl.classList.remove('pick-posko-mode');
+            if (banner) banner.classList.remove('active');
+        }
+
+        async function saveBaseStationPosition(lat, lng, name) {
+            if (!isAdminMode()) {
+                openWelcomeModal(true);
+                return;
+            }
+            // Terapkan langsung secara visual agar respons instan
+            applyBaseStationPosition({ lat, lng, name }, false);
+            try {
+                const res = await fetch(`${API_BASE}/api/base-station`, {
+                    method: 'POST',
+                    headers: getAdminHeaders(),
+                    body: JSON.stringify({ lat, lng, name })
+                });
+                if (res.status === 401) {
+                    alert('Sesi Admin tidak valid. Silakan login kembali.');
+                    logoutToWelcome();
+                    return;
+                }
+                if (res.status === 404) {
+                    alert('Endpoint /api/base-station belum aktif di server. Silakan restart python server.py agar perubahan Posko tersimpan & tersinkron ke semua pengunjung.');
+                    return;
+                }
+                const data = await res.json();
+                if (res.ok && data.base_station) {
+                    applyBaseStationPosition(data.base_station, false);
+                    const tickerText = document.getElementById('ticker-text');
+                    if (tickerText) {
+                        tickerText.innerText = `Posko dipindahkan ke ${data.base_station.lat.toFixed(5)}, ${data.base_station.lng.toFixed(5)}`;
+                    }
+                } else {
+                    alert(data.detail || 'Gagal menyimpan lokasi Posko ke server.');
+                }
+            } catch (err) {
+                console.warn('Gagal menyimpan lokasi Posko:', err);
+                alert('Gagal menghubungi server untuk menyimpan lokasi Posko.');
+            }
+        }
+
+        function setPoskoFromLaptopGPS() {
+            if (!isAdminMode()) {
+                openWelcomeModal(true);
+                return;
+            }
+            if (!navigator.geolocation) {
+                alert('Browser ini tidak mendukung Geolocation.');
+                return;
+            }
+            baseMarker.closePopup();
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    const lat = pos.coords.latitude;
+                    const lng = pos.coords.longitude;
+                    const acc = Math.round(pos.coords.accuracy || 0);
+                    saveBaseStationPosition(lat, lng, `Posko Induk SAR (Lokasi Laptop ±${acc}m)`);
+                    map.flyTo([lat, lng], 17, { duration: 0.8 });
+                },
+                (err) => {
+                    alert('Gagal mengambil lokasi laptop (' + err.message + '). Pastikan Location Services aktif atau klik langsung titik di peta.');
+                },
+                { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
+            );
+        }
+
+        function resetPoskoDefault() {
+            if (!isAdminMode()) {
+                openWelcomeModal(true);
+                return;
+            }
+            baseMarker.closePopup();
+            saveBaseStationPosition(DEFAULT_BASE_STATION.lat, DEFAULT_BASE_STATION.lng, DEFAULT_BASE_STATION.name);
+            map.flyTo([DEFAULT_BASE_STATION.lat, DEFAULT_BASE_STATION.lng], 17, { duration: 0.8 });
+        }
+
+        baseMarker.on('dragend', () => {
+            if (!isAdminMode()) {
+                baseMarker.setLatLng([BASE_STATION.lat, BASE_STATION.lng]);
+                return;
+            }
+            const pos = baseMarker.getLatLng();
+            saveBaseStationPosition(pos.lat, pos.lng, 'Posko Induk SAR (Posisi Kustom Admin)');
+        });
+
+        map.on('click', (e) => {
+            if (!isPickingPosko || !isAdminMode()) return;
+            cancelPickPoskoMode();
+            saveBaseStationPosition(e.latlng.lat, e.latlng.lng, 'Posko Induk SAR (Posisi Kustom Admin)');
+        });
+
         function focusBaseStation() {
-            map.flyTo([BASE_STATION.lat, BASE_STATION.lng], 16, { duration: 0.8 });
+            map.flyTo([BASE_STATION.lat, BASE_STATION.lng], 17, { duration: 0.8 });
             baseMarker.openPopup();
         }
 
-        // Audio sirine alert
-        let audioAlarmEnabled = localStorage.getItem('vitalink_audio_alarm') !== 'false';
-        let audioCtx = null;
-        let lastEmergencyId = null;
-
-        function updateAudioUI() {
-            const btn = document.getElementById('btn-audio-toggle');
-            const text = document.getElementById('audio-text');
-            const soundIndicator = document.getElementById('sound-indicator');
-            if (audioAlarmEnabled) {
-                btn.className = 'btn-ctrl active';
-                text.innerText = 'Sirine ON';
-                if (soundIndicator) soundIndicator.style.display = 'inline-flex';
-            } else {
-                btn.className = 'btn-ctrl';
-                text.innerText = 'Sirine MUTE';
-                if (soundIndicator) soundIndicator.style.display = 'none';
-            }
-        }
-        updateAudioUI();
-
-        function toggleAudioAlarm() {
-            audioAlarmEnabled = !audioAlarmEnabled;
-            localStorage.setItem('vitalink_audio_alarm', audioAlarmEnabled ? 'true' : 'false');
-            updateAudioUI();
-            if (audioAlarmEnabled) playSirenTone();
-        }
-
-        function playSirenTone() {
-            if (!audioAlarmEnabled) return;
-            try {
-                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-                if (audioCtx.state === 'suspended') audioCtx.resume();
-
-                const now = audioCtx.currentTime;
-                const osc = audioCtx.createOscillator();
-                const gain = audioCtx.createGain();
-
-                osc.type = 'sine';
-                osc.frequency.setValueAtTime(880, now);
-                osc.frequency.setValueAtTime(587, now + 0.15);
-                osc.frequency.setValueAtTime(880, now + 0.3);
-
-                gain.gain.setValueAtTime(0.2, now);
-                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.45);
-
-                osc.connect(gain);
-                gain.connect(audioCtx.destination);
-
-                osc.start(now);
-                osc.stop(now + 0.45);
-            } catch (e) {
-                console.warn('AudioContext error:', e);
-            }
-        }
-
-        // Data state & triage logic
-        const colorMap = { red: '#ef4444', yellow: '#f59e0b', green: '#10b981', black: '#64748b' };
+        // Data state & triage logic (Slide 6 Exact Triage Palette)
+        const colorMap = { red: '#db3c2c', yellow: '#ffe600', green: '#7dd957', black: '#545454' };
+        const statusTextColorMap = { red: '#b91c1c', yellow: '#a16207', green: '#15803d', black: '#545454' };
+        const badgeTextColorMap = { red: '#ffffff', yellow: '#111111', green: '#0f2e06', black: '#ffffff' };
         let victims = [];
         const markers = {};
         const polylines = {};
@@ -1463,10 +2407,11 @@
             return { spo2Class, bpmClass, tempClass, spo2Text, bpmText, tempText, cautions };
         }
 
-        // Render dashboard & map
+        // Render dashboard & map (menjaga posisi scroll agar tidak kembali ke atas saat ada update/alert)
+        const lastVictimStatusMap = {};
         function renderDashboard(flashDeviceId = null) {
             const listContainer = document.getElementById('victim-list');
-            listContainer.innerHTML = '';
+            const prevScrollTop = listContainer ? listContainer.scrollTop : 0;
 
             let cntRed = 0, cntYellow = 0, cntGreen = 0;
             let cntEvacuated = 0;
@@ -1492,21 +2437,15 @@
             if (evacFill) evacFill.style.width = `${percent}%`;
             if (evacText) evacText.innerText = `${percent}% (${cntEvacuated}/${total}) Tertangani`;
 
-            // Update Floating Emergency Siren Banner
+            // Update Floating Emergency Alert Banner
             const sirenBanner = document.getElementById('floating-siren');
             if (emergencyVictim) {
                 sirenBanner.classList.add('active');
                 const reason = emergencyVictim.manDown ? "ALARM JATUH (MAN-DOWN) TERDETEKSI!" : "TANDA VITAL KRITIS!";
                 document.getElementById('siren-message').innerText = `[${emergencyVictim.id}] ${emergencyVictim.name} — ${reason}`;
                 document.getElementById('siren-btn-focus').onclick = () => focusVictim(emergencyVictim.id);
-
-                if (emergencyVictim.id !== lastEmergencyId) {
-                    playSirenTone();
-                    lastEmergencyId = emergencyVictim.id;
-                }
             } else {
                 sirenBanner.classList.remove('active');
-                lastEmergencyId = null;
             }
 
             // Filter Daftar
@@ -1579,43 +2518,55 @@
                 const distInfo = calculateDistanceAndBearing(BASE_STATION.lat, BASE_STATION.lng, v.lat, v.lng);
                 const evalRes = evaluateMetrics(v);
 
+                const badgeTxtCol = badgeTextColorMap[v.status] || '#ffffff';
                 markers[v.id].bindPopup(`
-                    <div style="font-size:0.85rem; color:#f8fafc; font-family:var(--font-sans); min-width:240px; padding:4px;">
-                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-                            <b style="font-size:1rem; color:#fff;">${v.name}</b>
-                            <span style="background:${markerColor}; color:#fff; font-size:0.65rem; font-weight:800; padding:2px 6px; border-radius:4px;">${v.status.toUpperCase()}</span>
+                    <div style="font-size:0.84rem; color:var(--text-main); font-family:var(--font-sans); min-width:240px; padding:4px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; gap:8px;">
+                            <b style="font-size:0.96rem; color:var(--heading-ink);">${v.name}</b>
+                            <span style="background:${markerColor}; color:${badgeTxtCol}; font-size:0.64rem; font-weight:800; padding:2px 7px; border-radius:999px;">${v.status.toUpperCase()}</span>
                         </div>
-                        <div style="font-size:0.75rem; color:#94a3b8; font-family:var(--font-mono); margin-bottom:6px;">ID: ${v.id} • ${v.device || 'LoRa Node'}</div>
-                        <div style="font-size:0.75rem; color:#38bdf8; font-weight:600; margin-bottom:6px; font-family:var(--font-mono);">
-                            📍 Jarak: ${distInfo.distance} m (${distInfo.direction}) dari Posko
+                        <div style="font-size:0.74rem; color:var(--text-dim); font-family:var(--font-mono); margin-bottom:6px;">ID: ${v.id} • ${v.device || 'LoRa Node'}</div>
+                        <div style="font-size:0.74rem; color:var(--color-cyan); font-weight:700; margin-bottom:7px; font-family:var(--font-mono);">
+                            Jarak: ${distInfo.distance} m (${distInfo.direction}) dari Posko
                         </div>
-                        <div style="background:rgba(255,255,255,0.06); padding:6px; border-radius:6px; font-family:var(--font-mono); font-size:0.75rem; margin-bottom:8px;">
+                        <div style="background:var(--bg-subtle); border:1px solid var(--border-subtle); padding:7px 8px; border-radius:8px; font-family:var(--font-mono); font-size:0.74rem; margin-bottom:9px; color:var(--text-main);">
                             SpO2: <b class="${evalRes.spo2Class}">${evalRes.spo2Text}</b> | Nadi: <b class="${evalRes.bpmClass}">${evalRes.bpmText}</b><br>
                             Suhu: <b class="${evalRes.tempClass}">${evalRes.tempText}</b> | RSSI: <b>${v.rssi} dBm</b>
                         </div>
-                        <button onclick="openDrawer('${v.id}')" style="width:100%; padding:6px; background:#0284c7; color:#fff; border:none; border-radius:5px; font-weight:700; cursor:pointer; font-size:0.75rem;">Buka Detail & Aksi Evakuasi</button>
+                        <button onclick="openDrawer('${v.id}')" style="width:100%; padding:7px; background:#9976ff; color:#ffffff; border:none; border-radius:8px; font-weight:800; cursor:pointer; font-size:0.75rem;">${isAdminMode() ? 'Buka Detail & Aksi Evakuasi' : 'Lihat Detail Korban'}</button>
                     </div>
                 `);
             });
 
-            // Render Kartu Pasien di Sidebar
+            // Render Kartu Pasien di Sidebar secara atomik (tanpa mengosongkan tinggi container)
+            const frag = document.createDocumentFragment();
             if (filteredVictims.length === 0) {
-                listContainer.innerHTML = `
-                    <div style="text-align:center; padding:40px 20px; color:#64748b; font-size:0.8rem;">
-                        Tidak ada korban yang sesuai kriteria filter/pencarian.
-                    </div>
-                `;
+                const emptyDiv = document.createElement('div');
+                emptyDiv.style.cssText = 'text-align:center; padding:40px 20px; color:var(--text-dim); font-size:0.8rem;';
+                emptyDiv.innerText = 'Tidak ada korban yang sesuai kriteria filter/pencarian.';
+                frag.appendChild(emptyDiv);
             } else {
                 filteredVictims.forEach(v => {
                     const evalRes = evaluateMetrics(v);
                     const distInfo = calculateDistanceAndBearing(BASE_STATION.lat, BASE_STATION.lng, v.lat, v.lng);
+                    const linkInfo = getHardwareLinkInfo(v);
 
                     let evacTag = '';
                     if (v.evacuation_status === 'DISPATCHED') evacTag = '<span class="tag-evac tag-dispatched">DISPATCHED</span>';
                     else if (v.evacuation_status === 'EVACUATED') evacTag = '<span class="tag-evac tag-evacuated">EVACUATED</span>';
 
+                    const gpsTagHtml = v.gps_fixed
+                        ? `<span class="gps-tag gps-fix">GPS FIX${v.satellites ? ' (' + v.satellites + ' SAT)' : ''}</span>`
+                        : (v.is_hardware ? '<span class="gps-tag gps-search">INDOOR FALLBACK</span>' : '');
+
+                    // Hanya tampilkan efek flash jika status triage atau manDown benar-benar berubah
+                    const statusSig = `${v.status}:${!!v.manDown}`;
+                    const statusChanged = lastVictimStatusMap[v.id] !== undefined && lastVictimStatusMap[v.id] !== statusSig;
+                    lastVictimStatusMap[v.id] = statusSig;
+                    const shouldFlash = (flashDeviceId === v.id) && statusChanged;
+
                     const card = document.createElement('div');
-                    card.className = `card ${v.status} ${v.is_hardware ? 'is-hardware-card' : ''} ${flashDeviceId === v.id ? 'flash' : ''}`;
+                    card.className = `card ${v.status} ${v.is_hardware ? 'is-hardware-card' : ''} ${shouldFlash ? 'flash' : ''}`;
                     card.id = `card-${v.id}`;
                     card.innerHTML = `
                         <div class="card-header">
@@ -1626,14 +2577,15 @@
                                 <div class="card-subtitle">
                                     <span style="font-family:var(--font-mono);">${v.id}</span> • <span>${v.device || 'LoRa Node'}</span>
                                     ${v.is_hardware ? '<span class="hw-tag">HARDWARE</span>' : ''}
-                                    ${v.gps_fixed ? '<span class="gps-tag gps-fix">GPS FIX</span>' : (v.is_hardware ? '<span class="gps-tag gps-search">GPS SEARCH</span>' : '')}
+                                    ${linkInfo.badgeHtml}
+                                    ${gpsTagHtml}
                                 </div>
                             </div>
                             <span class="badge ${v.status}">${v.status.toUpperCase()}</span>
                         </div>
 
                         <div class="distance-info">
-                            <span>🧭 ${distInfo.distance} m ke ${distInfo.direction} dari Posko</span>
+                            <span>Jarak: ${distInfo.distance} m ke ${distInfo.direction} dari Posko${v.is_hardware && !v.gps_fixed ? ' (Koordinat Indoor FTUI)' : ''}</span>
                         </div>
 
                         <div class="vital-grid">
@@ -1651,7 +2603,7 @@
                             </div>
                             <div class="vital-cell">
                                 <span class="vital-label">LoRa</span>
-                                <span class="vital-val">${v.rssi} dBm</span>
+                                <span class="vital-val">${linkInfo.rssiVal} dBm</span>
                             </div>
                         </div>
 
@@ -1661,14 +2613,20 @@
 
                         <div class="card-actions">
                             <button class="btn-card-detail" onclick="event.stopPropagation(); openDrawer('${v.id}')">
-                                Detail & Aksi
+                                ${isAdminMode() ? 'Detail & Aksi SAR' : 'Lihat Detail Korban'}
                             </button>
                         </div>
                     `;
 
                     card.onclick = () => focusVictim(v.id);
-                    listContainer.appendChild(card);
+                    frag.appendChild(card);
                 });
+            }
+
+            if (listContainer) {
+                listContainer.replaceChildren(frag);
+                listContainer.scrollTop = prevScrollTop;
+                requestAnimationFrame(() => { listContainer.scrollTop = prevScrollTop; });
             }
 
             document.getElementById('cnt-red').innerText = cntRed;
@@ -1698,101 +2656,368 @@
             document.getElementById('drawer-modal').classList.add('active');
         }
 
+        function getHardwareLinkInfo(v) {
+            const rssiVal = (v.gateway_rssi !== undefined && v.gateway_rssi !== null) ? v.gateway_rssi : (v.rssi ?? -85);
+            const snrVal = (v.gateway_snr !== undefined && v.gateway_snr !== null) ? `${Number(v.gateway_snr).toFixed(1)} dB` : '—';
+            const pktsVal = (v.lora_pkts !== undefined && v.lora_pkts !== null) ? `#${v.lora_pkts}` : '—';
+            let signalQuality = 'Lemah';
+            if (rssiVal >= -70) signalQuality = 'Sangat Kuat';
+            else if (rssiVal >= -90) signalQuality = 'Baik';
+            else if (rssiVal >= -105) signalQuality = 'Cukup';
+
+            if (!v.is_hardware) {
+                return { rssiVal, snrVal, pktsVal, signalQuality, badgeHtml: '', statusText: 'Node Simulasi' };
+            }
+            const ageSec = v.last_seen ? Math.max(0, Math.floor(Date.now() / 1000 - v.last_seen)) : 999;
+            if (ageSec <= 10) {
+                return {
+                    rssiVal, snrVal, pktsVal, signalQuality,
+                    badgeHtml: '<span class="node-link-badge node-link-live">● LIVE</span>',
+                    statusText: `LIVE (${ageSec} dtk lalu)`
+                };
+            } else if (ageSec <= 25) {
+                return {
+                    rssiVal, snrVal, pktsVal, signalQuality,
+                    badgeHtml: `<span class="node-link-badge node-link-delay">● DELAY ${ageSec}d</span>`,
+                    statusText: `DELAY (${ageSec} dtk lalu)`
+                };
+            }
+            return {
+                rssiVal, snrVal, pktsVal, signalQuality,
+                badgeHtml: '<span class="node-link-badge node-link-offline">● OFFLINE</span>',
+                statusText: `OFFLINE (${ageSec} dtk lalu)`
+            };
+        }
+
         function updateDrawerContent(id) {
             const v = victims.find(item => item.id === id);
             if (!v) return;
 
+            // Jangan reset DOM drawer saat Admin sedang mengetik catatan medis
+            if (document.activeElement && document.activeElement.id === 'victim-note-input') {
+                return;
+            }
+            const drawerPanel = document.querySelector('.drawer-panel');
+            const prevDrawerScroll = drawerPanel ? drawerPanel.scrollTop : 0;
+
             const content = document.getElementById('drawer-content');
             const evalRes = evaluateMetrics(v);
             const distInfo = calculateDistanceAndBearing(BASE_STATION.lat, BASE_STATION.lng, v.lat, v.lng);
+            const linkInfo = getHardwareLinkInfo(v);
+            const adminActive = isAdminMode();
 
-            // Ambil catatan tersimpan di localStorage
-            const savedNote = localStorage.getItem(`vitalink_note_${v.id}`) || '';
+            // Utamakan catatan terbaru dari server, fallback ke localStorage
+            const displayNote = (v.notes !== undefined && v.notes !== null && v.notes !== '')
+                ? v.notes
+                : (localStorage.getItem(`vitalink_note_${v.id}`) || '');
+
+            const gpsModeText = v.gps_fixed
+                ? `<span style="color:var(--val-green); font-weight:700;">GPS FIX (${v.satellites || 0} Satelit)</span>`
+                : (v.is_hardware
+                    ? '<span style="color:var(--color-cyan); font-weight:700;">Indoor Fallback (Koordinat Posko FTUI)</span>'
+                    : '<span style="color:var(--text-dim);">Koordinat Simulasi</span>');
+
+            const notesSectionHtml = adminActive
+                ? `<textarea class="notes-area" id="victim-note-input" placeholder="Tulis instruksi evakuasi, kondisi fisik luka, atau kebutuhan medis..." oninput="saveVictimNote('${v.id}', this.value)">${displayNote}</textarea>`
+                : `<div style="background:var(--surface-metric); border:1px solid var(--border-subtle); border-radius:8px; padding:10px 12px; font-size:0.8rem; color:var(--text-main); line-height:1.5;">${displayNote || '<i style="color:var(--text-dim);">Belum ada catatan medis dari operator posko.</i>'}</div>`;
+
+            const sarControlHtml = adminActive
+                ? `
+                    <div class="drawer-section">
+                        <div class="drawer-section-title">KONTROL STATUS OPERASI SAR (ADMIN)</div>
+                        <div style="display:flex; flex-direction:column; gap:8px;">
+                            <button class="btn-evac btn-evac-dispatch" onclick="updateEvacStatus('${v.id}', 'DISPATCHED')">
+                                Kirim Tim Penyelamat (Dispatched)
+                            </button>
+                            <button class="btn-evac btn-evac-done" onclick="updateEvacStatus('${v.id}', 'EVACUATED')">
+                                Korban Berhasil Dievakuasi (Evacuated)
+                            </button>
+                            <button class="btn-evac btn-evac-reset" onclick="updateEvacStatus('${v.id}', 'RESET')">
+                                Reset Status Penyelamatan
+                            </button>
+                        </div>
+                    </div>
+                `
+                : `
+                    <div class="guest-readonly-notice">
+                        <div>
+                            <div style="font-weight:800; color:var(--color-cyan); margin-bottom:2px;">Mode Pengunjung (Read-Only)</div>
+                            <div style="font-size:0.72rem; color:var(--text-muted);">Aksi evakuasi &amp; edit catatan medis dikunci untuk pengunjung pameran.</div>
+                        </div>
+                        <button class="btn-role-mini purple" onclick="closeDrawer(); openWelcomeModal(true)">Masuk Admin</button>
+                    </div>
+                `;
+
+            const statusVarMap = { red: 'var(--val-red)', yellow: 'var(--val-yellow)', green: 'var(--val-green)', black: 'var(--text-muted)' };
+            const readableStatusCol = statusVarMap[v.status] || 'var(--text-main)';
+            const borderAccentCol = v.status === 'yellow' ? 'var(--color-yellow-border)' : (colorMap[v.status] || '#545454');
 
             content.innerHTML = `
-                <div style="background:rgba(255,255,255,0.04); padding:16px; border-radius:10px; border-left:4px solid ${colorMap[v.status]};">
-                    <div style="font-size:1.15rem; font-weight:800; color:#fff;">${v.name}</div>
-                    <div style="font-size:0.75rem; color:#94a3b8; font-family:var(--font-mono); margin-top:2px;">
-                        ID: ${v.id} • ${v.device || 'Gelang LoRa'}
-                        ${v.is_hardware ? '<span class="hw-tag" style="margin-left:6px;">HARDWARE ESP32</span>' : ''}
+                <div class="drawer-section" style="border-left:5px solid ${borderAccentCol}; background:var(--bg-card);">
+                    <div style="font-size:1.12rem; font-weight:800; color:var(--heading-ink);">${v.name}</div>
+                    <div style="font-size:0.74rem; color:var(--text-dim); font-family:var(--font-mono); margin-top:3px; display:flex; align-items:center; flex-wrap:wrap; gap:5px;">
+                        <span>ID: ${v.id} • ${v.device || 'Gelang LoRa'}</span>
+                        ${v.is_hardware ? '<span class="hw-tag">HARDWARE ESP32</span>' : ''}
+                        ${linkInfo.badgeHtml}
                     </div>
-                    <div style="margin-top:6px; font-size:0.8rem; font-weight:800; color:${colorMap[v.status]};">${v.statusText}</div>
+                    <div style="margin-top:7px; font-size:0.82rem; font-weight:800; color:${readableStatusCol};">${v.statusText}</div>
                 </div>
 
-
-
-                <div style="background:rgba(255,255,255,0.04); padding:14px; border-radius:10px;">
-                    <div style="font-size:0.72rem; font-weight:800; text-transform:uppercase; letter-spacing:0.8px; color:var(--color-primary); margin-bottom:8px;">LOKASI GEOSPASIAL</div>
-                    <div style="font-size:0.8rem; font-family:var(--font-mono); color:#e2e8f0;">Lat: <b>${v.lat.toFixed(6)}</b> | Lng: <b>${v.lng.toFixed(6)}</b></div>
-                    <div style="font-size:0.8rem; color:#34d399; margin-top:4px; font-family:var(--font-mono);">Jarak Posko: <b>${distInfo.distance} meter</b> (${distInfo.direction})</div>
-                    <div style="font-size:0.75rem; color:#94a3b8; margin-top:4px; font-family:var(--font-mono);">Kekuatan Sinyal LoRa: <b>${v.rssi} dBm</b></div>
+                <div class="drawer-section">
+                    <div class="drawer-section-title">TELEMETRI RF LORA &amp; LOKASI</div>
+                    <div style="font-size:0.79rem; font-family:var(--font-mono); color:var(--text-main);">Lat: <b>${v.lat.toFixed(6)}</b> | Lng: <b>${v.lng.toFixed(6)}</b></div>
+                    <div style="font-size:0.76rem; color:var(--text-muted); margin-top:4px; font-family:var(--font-mono);">Mode GPS: ${gpsModeText}</div>
+                    <div style="font-size:0.78rem; color:var(--val-green); margin-top:4px; font-family:var(--font-mono); font-weight:600;">Jarak Posko: <b>${distInfo.distance} meter</b> (${distInfo.direction})</div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; font-family:var(--font-mono); font-size:0.74rem;">
+                        <div class="drawer-metric-box">
+                            <span style="color:var(--text-dim); font-size:0.64rem; font-weight:700;">SINYAL RSSI</span><br>
+                            <b style="color:var(--color-cyan);">${linkInfo.rssiVal} dBm</b> <span style="color:var(--text-dim); font-size:0.65rem;">(${linkInfo.signalQuality})</span>
+                        </div>
+                        <div class="drawer-metric-box">
+                            <span style="color:var(--text-dim); font-size:0.64rem; font-weight:700;">SNR / PAKET LORA</span><br>
+                            <b style="color:var(--color-primary-dark);">${linkInfo.snrVal}</b> <span style="color:var(--text-dim);">• ${linkInfo.pktsVal}</span>
+                        </div>
+                    </div>
+                    ${v.is_hardware ? `<div style="font-size:0.73rem; color:var(--text-muted); margin-top:8px; font-family:var(--font-mono);">Status Node: <b style="color:var(--text-main);">${linkInfo.statusText}</b></div>` : ''}
                 </div>
 
-                <div style="background:rgba(255,255,255,0.04); padding:14px; border-radius:10px;">
-                    <div style="font-size:0.72rem; font-weight:800; text-transform:uppercase; letter-spacing:0.8px; color:var(--color-primary); margin-bottom:10px;">TANDA VITAL TERKINI</div>
-                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; font-family:var(--font-mono);">
-                        <div style="background:rgba(0,0,0,0.4); padding:10px; border-radius:8px;">
-                            <span style="font-size:0.68rem; color:#94a3b8; text-transform:uppercase;">SpO2</span><br>
+                <div class="drawer-section">
+                    <div class="drawer-section-title">TANDA VITAL TERKINI</div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:9px; font-family:var(--font-mono);">
+                        <div class="drawer-metric-box">
+                            <span style="font-size:0.65rem; color:var(--text-dim); font-weight:700; text-transform:uppercase;">SpO2</span><br>
                             <b style="font-size:1.05rem;" class="${evalRes.spo2Class}">${evalRes.spo2Text}</b>
                         </div>
-                        <div style="background:rgba(0,0,0,0.4); padding:10px; border-radius:8px;">
-                            <span style="font-size:0.68rem; color:#94a3b8; text-transform:uppercase;">Detak Jantung</span><br>
+                        <div class="drawer-metric-box">
+                            <span style="font-size:0.65rem; color:var(--text-dim); font-weight:700; text-transform:uppercase;">Detak Jantung</span><br>
                             <b style="font-size:1.05rem;" class="${evalRes.bpmClass}">${evalRes.bpmText}</b>
                         </div>
-                        <div style="background:rgba(0,0,0,0.4); padding:10px; border-radius:8px;">
-                            <span style="font-size:0.68rem; color:#94a3b8; text-transform:uppercase;">Suhu Tubuh</span><br>
+                        <div class="drawer-metric-box">
+                            <span style="font-size:0.65rem; color:var(--text-dim); font-weight:700; text-transform:uppercase;">Suhu Tubuh</span><br>
                             <b style="font-size:1.05rem;" class="${evalRes.tempClass}">${evalRes.tempText}</b>
                         </div>
-                        <div style="background:rgba(0,0,0,0.4); padding:10px; border-radius:8px;">
-                            <span style="font-size:0.68rem; color:#94a3b8; text-transform:uppercase;">Man-Down (Jatuh)</span><br>
-                            <b style="font-size:0.95rem; color:${v.manDown ? '#f87171' : '#34d399'};">${v.manDown ? 'JATUH (BAHAYA)' : 'Normal'}</b>
+                        <div class="drawer-metric-box">
+                            <span style="font-size:0.65rem; color:var(--text-dim); font-weight:700; text-transform:uppercase;">Man-Down (Jatuh)</span><br>
+                            <b style="font-size:0.95rem; color:${v.manDown ? 'var(--val-red)' : 'var(--val-green)'};">${v.manDown ? 'JATUH (BAHAYA)' : 'Normal'}</b>
                         </div>
                     </div>
                 </div>
 
                 <!-- Catatan Lapangan Medis SAR -->
-                <div style="background:rgba(255,255,255,0.04); padding:14px; border-radius:10px;">
-                    <div style="font-size:0.72rem; font-weight:800; text-transform:uppercase; letter-spacing:0.8px; color:var(--color-primary); margin-bottom:8px;">CATATAN MEDIS / SAR</div>
-                    <textarea class="notes-area" id="victim-note-input" placeholder="Tulis instruksi evakuasi, kondisi fisik luka, atau kebutuhan medis..." oninput="saveVictimNote('${v.id}', this.value)">${savedNote}</textarea>
+                <div class="drawer-section">
+                    <div class="drawer-section-title">CATATAN MEDIS / SAR</div>
+                    ${notesSectionHtml}
                 </div>
 
-                <div style="background:rgba(255,255,255,0.04); padding:14px; border-radius:10px;">
-                    <div style="font-size:0.72rem; font-weight:800; text-transform:uppercase; letter-spacing:0.8px; color:var(--color-primary); margin-bottom:10px;">KONTROL STATUS OPERASI SAR</div>
-                    <div style="display:flex; flex-direction:column; gap:8px;">
-                        <button class="btn-evac btn-evac-dispatch" onclick="updateEvacStatus('${v.id}', 'DISPATCHED')">
-                            🚨 Kirim Tim Penyelamat (Dispatched)
-                        </button>
-                        <button class="btn-evac btn-evac-done" onclick="updateEvacStatus('${v.id}', 'EVACUATED')">
-                            ✅ Korban Berhasil Dievakuasi (Evacuated)
-                        </button>
-                        <button class="btn-evac btn-evac-reset" onclick="updateEvacStatus('${v.id}', 'RESET')">
-                            🔄 Reset Status Penyelamatan
-                        </button>
-                    </div>
-                </div>
+                ${sarControlHtml}
             `;
+            if (drawerPanel) drawerPanel.scrollTop = prevDrawerScroll;
         }
 
-        // API & protocol setup
-        const API_BASE = (window.location.protocol === 'file:' || !window.location.host) 
-            ? 'http://localhost:8000' 
-            : `${window.location.protocol}//${window.location.host}`;
+        // API & protocol setup (otomatis mendukung Localhost, Render, maupun Vercel + Backend Cloud)
+        const _endpoints = (typeof window.resolveVitalinkEndpoints === 'function')
+            ? window.resolveVitalinkEndpoints()
+            : {
+                apiBase: (window.location.protocol === 'file:' || !window.location.host)
+                    ? 'http://localhost:8000'
+                    : `${window.location.protocol}//${window.location.host}`,
+                wsBase: (window.location.protocol === 'file:' || !window.location.host)
+                    ? 'ws://localhost:8000'
+                    : (window.location.protocol === 'https:' ? 'wss:' : 'ws:') + '//' + window.location.host
+            };
+        const API_BASE = _endpoints.apiBase;
+        const WS_BASE = _endpoints.wsBase;
 
-        const WS_BASE = (window.location.protocol === 'file:' || !window.location.host)
-            ? 'ws://localhost:8000'
-            : (window.location.protocol === 'https:' ? 'wss:' : 'ws:') + '//' + window.location.host;
+        // =====================================================================
+        // AUTH & ROLE MANAGEMENT (GUEST MODE vs ADMIN MODE)
+        // =====================================================================
+        let currentRole = 'guest';
+        let adminToken = localStorage.getItem('vitalink_admin_token') || '';
+
+        function isAdminMode() {
+            return currentRole === 'admin' && !!adminToken;
+        }
+
+        function getAdminHeaders() {
+            const headers = { 'Content-Type': 'application/json' };
+            if (adminToken) headers['X-Admin-Token'] = adminToken;
+            return headers;
+        }
+
+        function applyRoleUI() {
+            const isAdmin = isAdminMode();
+            const badge = document.getElementById('role-badge-text');
+            const switchBtn = document.getElementById('btn-switch-role');
+            const resetBtn = document.getElementById('btn-reset-sim');
+            const movePoskoBtn = document.getElementById('btn-move-posko');
+
+            if (isAdmin) {
+                badge.className = 'role-badge-live admin';
+                badge.innerText = 'ADMIN MODE (Kelompok 16)';
+                switchBtn.innerText = 'Keluar';
+                switchBtn.onclick = logoutToWelcome;
+                if (resetBtn) resetBtn.style.display = 'inline-block';
+                if (movePoskoBtn) movePoskoBtn.style.display = 'inline-flex';
+            } else {
+                badge.className = 'role-badge-live guest';
+                badge.innerText = 'GUEST MODE (Read-Only)';
+                switchBtn.innerText = 'Masuk Admin';
+                switchBtn.onclick = () => openWelcomeModal(true);
+                if (resetBtn) resetBtn.style.display = 'none';
+                if (movePoskoBtn) movePoskoBtn.style.display = 'none';
+            }
+            syncBaseStationRoleControls();
+            if (victims && victims.length > 0) {
+                renderDashboard();
+            }
+        }
+
+        function hideWelcomeModal() {
+            const ov = document.getElementById('welcome-overlay');
+            if (ov) ov.classList.add('hidden');
+        }
+
+        function openWelcomeModal(focusPassword = false) {
+            const ov = document.getElementById('welcome-overlay');
+            const errEl = document.getElementById('admin-auth-error');
+            const passInput = document.getElementById('admin-password-input');
+            if (errEl) errEl.innerText = '';
+            if (ov) ov.classList.remove('hidden');
+            if (focusPassword && passInput) {
+                passInput.value = '';
+                setTimeout(() => passInput.focus(), 120);
+            }
+        }
+
+        function enterGuestMode() {
+            currentRole = 'guest';
+            sessionStorage.setItem('vitalink_role', 'guest');
+            applyRoleUI();
+            hideWelcomeModal();
+        }
+
+        async function handleAdminLogin(event) {
+            event.preventDefault();
+            const passInput = document.getElementById('admin-password-input');
+            const errEl = document.getElementById('admin-auth-error');
+            const btn = document.getElementById('btn-admin-submit');
+            const password = passInput.value.trim();
+
+            if (!password) {
+                errEl.innerText = 'Masukkan password terlebih dahulu.';
+                return;
+            }
+
+            errEl.innerText = '';
+            btn.disabled = true;
+            btn.innerText = 'Memverifikasi...';
+
+            try {
+                const res = await fetch(`${API_BASE}/api/auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ password })
+                });
+                const data = await res.json();
+                if (res.ok && data.token) {
+                    adminToken = data.token;
+                    currentRole = 'admin';
+                    localStorage.setItem('vitalink_admin_token', adminToken);
+                    sessionStorage.setItem('vitalink_role', 'admin');
+                    passInput.value = '';
+                    applyRoleUI();
+                    hideWelcomeModal();
+                } else {
+                    errEl.innerText = data.detail || 'Password Admin salah!';
+                }
+            } catch (err) {
+                errEl.innerText = 'Gagal menghubungi server autentikasi.';
+            } finally {
+                btn.disabled = false;
+                btn.innerText = 'Verifikasi & Masuk Admin';
+            }
+        }
+
+        function logoutToWelcome() {
+            currentRole = 'guest';
+            adminToken = '';
+            localStorage.removeItem('vitalink_admin_token');
+            sessionStorage.removeItem('vitalink_role');
+            applyRoleUI();
+            openWelcomeModal(false);
+        }
+
+        async function initAuthState() {
+            const savedToken = localStorage.getItem('vitalink_admin_token');
+            if (savedToken) {
+                try {
+                    const res = await fetch(`${API_BASE}/api/auth/verify`, {
+                        headers: { 'X-Admin-Token': savedToken }
+                    });
+                    const data = await res.json();
+                    if (data.authenticated) {
+                        adminToken = savedToken;
+                        currentRole = 'admin';
+                        sessionStorage.setItem('vitalink_role', 'admin');
+                        applyRoleUI();
+                        hideWelcomeModal();
+                        return;
+                    }
+                } catch (e) {
+                    console.warn('Auth verify error:', e);
+                }
+                localStorage.removeItem('vitalink_admin_token');
+                adminToken = '';
+            }
+
+            if (sessionStorage.getItem('vitalink_role') === 'guest') {
+                currentRole = 'guest';
+                applyRoleUI();
+                hideWelcomeModal();
+            } else {
+                // Pertama kali buka di tab/HP baru -> Tampilkan Welcome Page
+                currentRole = 'guest';
+                applyRoleUI();
+                openWelcomeModal(false);
+            }
+        }
+
+        async function resetSimulationData() {
+            if (!isAdminMode()) {
+                openWelcomeModal(true);
+                return;
+            }
+            if (!confirm('Reset semua data korban simulasi ke kondisi awal?')) return;
+            try {
+                const res = await fetch(`${API_BASE}/api/simulation/reset`, {
+                    method: 'POST',
+                    headers: getAdminHeaders()
+                });
+                if (res.status === 401) {
+                    alert('Sesi Admin tidak valid. Silakan login kembali.');
+                    logoutToWelcome();
+                }
+            } catch (e) {
+                console.warn('Gagal reset simulasi:', e);
+            }
+        }
 
         let noteDebounceTimer = null;
         function saveVictimNote(id, note) {
+            if (!isAdminMode()) return;
             localStorage.setItem(`vitalink_note_${id}`, note);
             clearTimeout(noteDebounceTimer);
             noteDebounceTimer = setTimeout(async () => {
                 try {
-                    await fetch(`${API_BASE}/api/victims/${id}/notes`, {
+                    const res = await fetch(`${API_BASE}/api/victims/${id}/notes`, {
                         method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
+                        headers: getAdminHeaders(),
                         body: JSON.stringify({ notes: note })
                     });
+                    if (res.status === 401) {
+                        alert('Akses Admin diperlukan untuk menyimpan catatan.');
+                        logoutToWelcome();
+                    }
                 } catch (e) {
                     console.warn('Gagal simpan note ke server:', e);
                 }
@@ -1805,12 +3030,21 @@
         }
 
         async function updateEvacStatus(id, action) {
+            if (!isAdminMode()) {
+                openWelcomeModal(true);
+                return;
+            }
             try {
                 const res = await fetch(`${API_BASE}/api/victims/${id}/action`, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: getAdminHeaders(),
                     body: JSON.stringify({ action })
                 });
+                if (res.status === 401) {
+                    alert('Sesi Admin berakhir. Silakan login kembali.');
+                    logoutToWelcome();
+                    return;
+                }
                 const data = await res.json();
                 if (data.status === 'success') {
                     const v = victims.find(item => item.id === id);
@@ -1822,57 +3056,21 @@
             }
         }
 
-        // Simulasi cepat
-        async function quickSimulate(type) {
-            let payload = {
-                device_id: "BRACELET-01",
-                name: "Korban Fisik (Hardware ESP32)",
-                lat: -6.367812,
-                lng: 106.818684,
-                rssi: -70,
-                gps_fixed: true,
-                adxl_ok: true,
-                max30102_ok: true,
-                mlx90614_ok: true,
-                finger: true
-            };
-
-            if (type === 'fall') {
-                payload.manDown = true;
-                payload.spo2 = 91.0;
-                payload.bpm = 125;
-                payload.temp = 37.2;
-            } else if (type === 'hypoxia') {
-                payload.manDown = false;
-                payload.spo2 = 78.0;
-                payload.bpm = 142;
-                payload.temp = 36.8;
-            } else if (type === 'fever') {
-                payload.manDown = false;
-                payload.spo2 = 96.0;
-                payload.bpm = 105;
-                payload.temp = 39.6;
-            } else { // normal
-                payload.manDown = false;
-                payload.spo2 = 98.0;
-                payload.bpm = 76;
-                payload.temp = 36.6;
-            }
-
-            try {
-                await fetch(`${API_BASE}/api/telemetry`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
-            } catch (e) {
-                console.warn('Simulation post failed:', e);
-            }
-        }
-
         // Sync REST & WebSocket
         let isWsConnected = false;
         let pollingTimer = null;
+
+        async function fetchBaseStationInitial() {
+            try {
+                const res = await fetch(`${API_BASE}/api/base-station`);
+                if (res.ok) {
+                    const bs = await res.json();
+                    applyBaseStationPosition(bs, false);
+                }
+            } catch (err) {
+                console.warn('REST base-station fetch error:', err);
+            }
+        }
 
         async function fetchVictimsInitial() {
             try {
@@ -1921,11 +3119,17 @@
                 lastUpdate.innerText = now;
 
                 if (data.type === 'INITIAL_STATE' || data.type === 'TELEMETRY_UPDATE') {
+                    if (data.base_station) {
+                        applyBaseStationPosition(data.base_station, false);
+                    }
                     victims = data.all_victims;
                     if (data.victim) {
                         tickerText.innerText = `[${now}] ${data.victim.id} (${data.victim.name}) -> Telemetri Terbarui`;
                     }
                     renderDashboard(data.updated_device);
+                } else if (data.type === 'BASE_STATION_UPDATE' && data.base_station) {
+                    applyBaseStationPosition(data.base_station, false);
+                    tickerText.innerText = `[${now}] Lokasi Posko diperbarui oleh Admin`;
                 }
             };
 
@@ -1953,12 +3157,25 @@
             }, 2500);
         }
 
-        // Inisialisasi awal
+        // Inisialisasi awal (Theme + Auth Welcome Page + Posko + REST + WebSocket + Refresh Status Node)
+        applyThemeUI(localStorage.getItem('vitalink_theme') === 'dark' ? 'dark' : 'light', false);
+        initAuthState();
+        fetchBaseStationInitial();
         fetchVictimsInitial();
         setupWebSocket();
 
+        // Refresh periodik status Online/Offline node fisik tiap 5 detik
+        setInterval(() => {
+            if (victims && victims.some(v => v.is_hardware)) {
+                renderDashboard();
+            }
+        }, 5000);
+
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') closeDrawer();
+            if (e.key === 'Escape') {
+                closeDrawer();
+                cancelPickPoskoMode();
+            }
         });
     </script>
 </body>
