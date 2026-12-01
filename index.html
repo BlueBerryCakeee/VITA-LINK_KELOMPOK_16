@@ -2585,7 +2585,7 @@
                         </div>
 
                         <div class="distance-info">
-                            <span>Jarak: ${distInfo.distance} m ke ${distInfo.direction} dari Posko${v.is_hardware && !v.gps_fixed ? ' (Gedung Kuliah Bersama FTUI)' : ''}</span>
+                            <span>Jarak: ${distInfo.distance} m ke ${distInfo.direction} dari Posko${linkInfo.isOffline ? ' (Posisi Terakhir — LoRa Terputus)' : (v.is_hardware && !v.gps_fixed ? ' (Lobby K — Gedung Kuliah Bersama FTUI)' : '')}</span>
                         </div>
 
                         <div class="vital-grid">
@@ -2666,26 +2666,26 @@
             else if (rssiVal >= -105) signalQuality = 'Cukup';
 
             if (!v.is_hardware) {
-                return { rssiVal, snrVal, pktsVal, signalQuality, badgeHtml: '', statusText: 'Node Simulasi' };
+                return { rssiVal, snrVal, pktsVal, signalQuality, isOffline: false, badgeHtml: '', statusText: 'Node Simulasi' };
             }
             const ageSec = v.last_seen ? Math.max(0, Math.floor(Date.now() / 1000 - v.last_seen)) : 999;
             if (ageSec <= 10) {
                 return {
-                    rssiVal, snrVal, pktsVal, signalQuality,
+                    rssiVal, snrVal, pktsVal, signalQuality, isOffline: false,
                     badgeHtml: '<span class="node-link-badge node-link-live">● LIVE</span>',
                     statusText: `LIVE (${ageSec} dtk lalu)`
                 };
             } else if (ageSec <= 25) {
                 return {
-                    rssiVal, snrVal, pktsVal, signalQuality,
+                    rssiVal, snrVal, pktsVal, signalQuality, isOffline: false,
                     badgeHtml: `<span class="node-link-badge node-link-delay">● DELAY ${ageSec}d</span>`,
                     statusText: `DELAY (${ageSec} dtk lalu)`
                 };
             }
             return {
-                rssiVal, snrVal, pktsVal, signalQuality,
+                rssiVal, snrVal, pktsVal, signalQuality, isOffline: true,
                 badgeHtml: '<span class="node-link-badge node-link-offline">● OFFLINE</span>',
-                statusText: `OFFLINE (${ageSec} dtk lalu)`
+                statusText: `OFFLINE — Posisi Terakhir (${ageSec} dtk lalu)`
             };
         }
 
@@ -2711,11 +2711,13 @@
                 ? v.notes
                 : (localStorage.getItem(`vitalink_note_${v.id}`) || '');
 
-            const gpsModeText = v.gps_fixed
-                ? `<span style="color:var(--val-green); font-weight:700;">GPS FIX (${v.satellites || 0} Satelit)</span>`
-                : (v.is_hardware
-                    ? '<span style="color:var(--color-cyan); font-weight:700;">Indoor Fallback (Gedung Kuliah Bersama FTUI)</span>'
-                    : '<span style="color:var(--text-dim);">Koordinat Simulasi</span>');
+            const gpsModeText = linkInfo.isOffline
+                ? '<span style="color:var(--text-muted); font-weight:700;">Posisi Terakhir Tertahan (LoRa Terputus)</span>'
+                : (v.gps_fixed
+                    ? `<span style="color:var(--val-green); font-weight:700;">GPS FIX (${v.satellites || 0} Satelit)</span>`
+                    : (v.is_hardware
+                        ? '<span style="color:var(--color-cyan); font-weight:700;">Indoor Fallback (Lobby K — Gedung Kuliah Bersama FTUI)</span>'
+                        : '<span style="color:var(--text-dim);">Koordinat Simulasi</span>'));
 
             const notesSectionHtml = adminActive
                 ? `<textarea class="notes-area" id="victim-note-input" placeholder="Tulis instruksi evakuasi, kondisi fisik luka, atau kebutuhan medis..." oninput="saveVictimNote('${v.id}', this.value)">${displayNote}</textarea>`

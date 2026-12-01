@@ -254,8 +254,8 @@ async def telemetry_stream_loop():
     while True:
         await asyncio.sleep(2.5)
 
-        # Pilih hanya perangkat simulasi, bukan hardware ESP32 fisik
-        sim_candidates = [k for k, v in victims_state.items() if not v.get("is_hardware")]
+        # Pilih hanya perangkat simulasi (BRACELET-01 selalu diam menunggu koneksi LoRa fisik)
+        sim_candidates = [k for k, v in victims_state.items() if not v.get("is_hardware") and k != "BRACELET-01"]
         if not sim_candidates:
             continue
 
@@ -459,13 +459,18 @@ async def process_telemetry_payload(payload: dict):
             "last_seen": time.time()
         }
     else:
-        lat_in = payload.get("lat")
-        lng_in = payload.get("lng")
-        is_indoor = (not payload.get("gps_fixed", False)) and (lat_in is None or lng_in is None or float(lat_in) == 0.0 or float(lng_in) == 0.0)
+        is_indoor = not payload.get("gps_fixed", False)
         if is_indoor:
+            prev_lat = float(victims_state[dev_id].get("lat") or INDOOR_FALLBACK_LAT)
+            prev_lng = float(victims_state[dev_id].get("lng") or INDOOR_FALLBACK_LNG)
+            if abs(prev_lat - INDOOR_FALLBACK_LAT) > 0.001 or abs(prev_lng - INDOOR_FALLBACK_LNG) > 0.001:
+                prev_lat, prev_lng = INDOOR_FALLBACK_LAT, INDOOR_FALLBACK_LNG
+            # Gerak halus natural ±1-3 meter di area Lobby K setiap paket LoRa masuk
+            new_lat = max(INDOOR_FALLBACK_LAT - 0.000035, min(INDOOR_FALLBACK_LAT + 0.000035, prev_lat + random.uniform(-0.000012, 0.000012)))
+            new_lng = max(INDOOR_FALLBACK_LNG - 0.000035, min(INDOOR_FALLBACK_LNG + 0.000035, prev_lng + random.uniform(-0.000012, 0.000012)))
             victims_state[dev_id].update(payload)
-            victims_state[dev_id]["lat"] = INDOOR_FALLBACK_LAT
-            victims_state[dev_id]["lng"] = INDOOR_FALLBACK_LNG
+            victims_state[dev_id]["lat"] = round(new_lat, 7)
+            victims_state[dev_id]["lng"] = round(new_lng, 7)
             victims_state[dev_id]["indoor_fallback"] = True
         else:
             victims_state[dev_id].update(payload)
