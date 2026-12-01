@@ -91,14 +91,18 @@ DEFAULT_BASE_STATION = {
 }
 base_station_state: Dict[str, object] = dict(DEFAULT_BASE_STATION)
 
+# Koordinat Indoor Fallback Gelang Transmitter (Gedung Kuliah Bersama FTUI)
+INDOOR_FALLBACK_LAT = -6.3624105
+INDOOR_FALLBACK_LNG = 106.8240312
+
 # State data korban (in-memory)
 victims_state: Dict[str, dict] = {
     "BRACELET-01": {
         "id": "BRACELET-01",
         "name": "Budi Santoso",
         "device": "Gelang LoRa #1",
-        "lat": -6.3615,
-        "lng": 106.8280,
+        "lat": INDOOR_FALLBACK_LAT,
+        "lng": INDOOR_FALLBACK_LNG,
         "spo2": 82,
         "bpm": 138,
         "temp": 39.4,
@@ -459,13 +463,9 @@ async def process_telemetry_payload(payload: dict):
         lng_in = payload.get("lng")
         is_indoor = (not payload.get("gps_fixed", False)) and (lat_in is None or lng_in is None or float(lat_in) == 0.0 or float(lng_in) == 0.0)
         if is_indoor:
-            saved_lat = victims_state[dev_id].get("lat") or -6.3620
-            saved_lng = victims_state[dev_id].get("lng") or 106.8270
-            if float(saved_lat) == 0.0 or float(saved_lng) == 0.0:
-                saved_lat, saved_lng = -6.3620, 106.8270
             victims_state[dev_id].update(payload)
-            victims_state[dev_id]["lat"] = saved_lat
-            victims_state[dev_id]["lng"] = saved_lng
+            victims_state[dev_id]["lat"] = INDOOR_FALLBACK_LAT
+            victims_state[dev_id]["lng"] = INDOOR_FALLBACK_LNG
             victims_state[dev_id]["indoor_fallback"] = True
         else:
             victims_state[dev_id].update(payload)

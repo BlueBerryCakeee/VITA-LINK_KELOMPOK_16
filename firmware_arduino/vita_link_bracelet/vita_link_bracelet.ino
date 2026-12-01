@@ -54,8 +54,9 @@ int gps_active_rx = GPS_DEFAULT_RX;
 int gps_active_tx = GPS_DEFAULT_TX;
 bool gps_fixed = false;
 int satellites_seen = 0;
-double current_lat = 0.0;
-double current_lng = 0.0;
+// Koordinat default saat indoor (Gedung Kuliah Bersama FTUI) — otomatis tertimpa jika GPS FIX
+double current_lat = -6.3624105;
+double current_lng = 106.8240312;
 unsigned long total_nmea_bytes = 0;
 unsigned long valid_nmea_count = 0;
 String last_raw_nmea = "";

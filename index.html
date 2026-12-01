@@ -2585,7 +2585,7 @@
                         </div>
 
                         <div class="distance-info">
-                            <span>Jarak: ${distInfo.distance} m ke ${distInfo.direction} dari Posko${v.is_hardware && !v.gps_fixed ? ' (Koordinat Indoor FTUI)' : ''}</span>
+                            <span>Jarak: ${distInfo.distance} m ke ${distInfo.direction} dari Posko${v.is_hardware && !v.gps_fixed ? ' (Gedung Kuliah Bersama FTUI)' : ''}</span>
                         </div>
 
                         <div class="vital-grid">
@@ -2714,7 +2714,7 @@
             const gpsModeText = v.gps_fixed
                 ? `<span style="color:var(--val-green); font-weight:700;">GPS FIX (${v.satellites || 0} Satelit)</span>`
                 : (v.is_hardware
-                    ? '<span style="color:var(--color-cyan); font-weight:700;">Indoor Fallback (Koordinat Posko FTUI)</span>'
+                    ? '<span style="color:var(--color-cyan); font-weight:700;">Indoor Fallback (Gedung Kuliah Bersama FTUI)</span>'
                     : '<span style="color:var(--text-dim);">Koordinat Simulasi</span>');
 
             const notesSectionHtml = adminActive
